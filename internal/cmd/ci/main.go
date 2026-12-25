@@ -7,7 +7,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		log.Fatal("usage: ci package [ipa] [tipa] [deb] | restamp_debs | metadata | altstore [-tag TAG]")
+		log.Fatal("usage: ci package [ipa] [tipa] [deb] | restamp_debs | metadata")
 	}
 	switch os.Args[1] {
 	case "package":
@@ -24,8 +24,6 @@ func main() {
 		restampDebs()
 	case "metadata":
 		writeMetadata()
-	case "altstore":
-		buildAltStoreSource(os.Args[2:])
 	default:
 		log.Fatal("unknown command: ", os.Args[1])
 	}

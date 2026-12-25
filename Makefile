@@ -1,6 +1,6 @@
 SHELL := /bin/bash -o pipefail
 
-.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb altstore_icon altstore_source build_example fmt lint
+.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb icon build_example fmt lint
 .NOTPARALLEL:
 
 SING_FFI ?= ../sing-ffi
@@ -35,18 +35,14 @@ tipa deb: archive_jailbreak
 ipa tipa deb:
 	go run ./internal/cmd/ci package $@
 
-altstore_icon:
-	rm -rf build/altstore
-	mkdir -p build/altstore
+icon:
+	mkdir -p build
 	"$$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" SwipDebug/Resources/AppIcon.icon \
-		--export-image --output-file build/altstore/icon.png --platform iOS --rendition Default --width 568 --height 568 --scale 1 > /dev/null
+		--export-image --output-file build/icon.png --platform iOS --rendition Default --width 568 --height 568 --scale 1 > /dev/null
 	# AltStore draws icons on a white background, clipped to a circle or a height/5 corner radius
 	# (AltStore fafd76e, AltStore/Components/AppIconImageView.swift:46-65), so the transparent
 	# corners and edge highlight of the exported squircle show up as a white border.
-	sips --cropToHeightWidth 512 512 build/altstore/icon.png > /dev/null
-
-altstore_source: altstore_icon
-	go run ./internal/cmd/ci altstore
+	sips --cropToHeightWidth 512 512 build/icon.png > /dev/null
 
 build_example:
 	xcodebuild build -derivedDataPath build/ExampleDerivedData $(XCODEBUILD_FLAGS) -project Example/SwipDebugExample.xcodeproj -scheme SwipDebugExample -configuration Debug -destination 'generic/platform=iOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"

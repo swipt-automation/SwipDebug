@@ -27,7 +27,7 @@ Nightly builds are available from the [Nightly release](https://github.com/swipt
 AltStore source
 
 ```text
-https://github.com/swipt-automation/SwipDebug/releases/download/nightly/altstore.json
+https://apt.swipt.io/nightly/altstore.json
 ```
 
 Or download [SwipDebug.ipa](https://github.com/swipt-automation/SwipDebug/releases/download/nightly/SwipDebug.ipa).
@@ -35,7 +35,7 @@ Or download [SwipDebug.ipa](https://github.com/swipt-automation/SwipDebug/releas
 TrollApps source
 
 ```text
-https://github.com/swipt-automation/SwipDebug/releases/download/nightly/trollapps.json
+https://apt.swipt.io/nightly/trollapps.json
 ```
 
 APT repository (rootless and roothide)

@@ -136,7 +136,7 @@ jobs:
           key: swift-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('SwipDebug/**', 'SwipDebug.xcodeproj/**', 'Frameworks/LibSwipDebug/**') }}
           restore-keys: swift-ios-${{ steps.xcode.outputs.build }}-
       - name: Build app
-        run: make archive_ios_ipa altstore_icon
+        run: make archive_ios_ipa icon
         env:
           XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=${{ needs.calculate_version.outputs.version }} CURRENT_PROJECT_VERSION=${{ needs.calculate_version.outputs.build_number }} COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/CompilationCache COMPILATION_CACHE_LIMIT_SIZE=2G
       - name: Package dSYMs
@@ -154,7 +154,7 @@ jobs:
             build/SwipDebug-iphoneos-arm64.deb
             build/SwipDebug-iphoneos-arm64e.deb
             build/SwipDebug-iOS.dSYMs.zip
-            build/altstore/icon.png
+            build/icon.png
           if-no-files-found: error
   publish_nightly:
     name: Publish nightly
@@ -182,11 +182,9 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build metadata and sources
+      - name: Build metadata
         if: needs.build_ios.result == 'success'
-        run: |-
-          go run ./internal/cmd/ci metadata
-          go run ./internal/cmd/ci altstore
+        run: go run ./internal/cmd/ci metadata
       - name: Publish
         run: |-
           source .github/github.sh
@@ -210,7 +208,7 @@ jobs:
           fi
           DRAFT=$(retry create_draft nightly-draft --prerelease --target "$COMMIT" --title "Nightly build" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/altstore/altstore.json build/altstore/trollapps.json build/altstore/icon.png)
+            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png)
           if PREVIOUS=$(retry gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq .url); then
             retry delete "$PREVIOUS"
           fi
@@ -250,11 +248,10 @@ jobs:
           git checkout --detach 'nightly^{commit}'
           go run ./internal/cmd/ci restamp_debs
           go run ./internal/cmd/ci metadata
-          go run ./internal/cmd/ci altstore -tag "$VERSION"
           retry git push origin "HEAD:refs/tags/$VERSION"
           retry gh release create "$VERSION" --verify-tag --title "$VERSION" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/altstore/altstore.json build/altstore/trollapps.json build/icon.png
+            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png
         env:
           GH_TOKEN: ${{ github.token }}
   update_packages:
