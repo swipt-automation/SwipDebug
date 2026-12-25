@@ -18,6 +18,56 @@ SwipDebug is a more universal, more developer- and user-friendly StikDebug, just
 
 - iOS 17 or later
 
+## Installation
+
+### Sideload
+
+AltStore source
+
+```text
+https://github.com/swipt-automation/SwipDebug/releases/latest/download/altstore.json
+```
+
+Or download [SwipDebug.ipa](https://github.com/swipt-automation/SwipDebug/releases/latest/download/SwipDebug.ipa).
+
+### TrollStore
+
+TrollApps source
+
+```text
+https://github.com/swipt-automation/SwipDebug/releases/latest/download/trollapps.json
+```
+
+### Jailbreak
+
+APT repository (rootless and roothide)
+
+```text
+https://apt.swipt.io/
+```
+
+### Nightly builds
+
+Nightly builds are available from the [Nightly release](https://github.com/swipt-automation/SwipDebug/releases/tag/nightly).
+
+AltStore source
+
+```text
+https://github.com/swipt-automation/SwipDebug/releases/download/nightly/altstore.json
+```
+
+TrollApps source
+
+```text
+https://github.com/swipt-automation/SwipDebug/releases/download/nightly/trollapps.json
+```
+
+APT repository
+
+```text
+https://apt.swipt.io/nightly/
+```
+
 ## LICENSE
 
 ```text
