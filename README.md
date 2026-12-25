@@ -20,32 +20,6 @@ SwipDebug is a more universal, more developer- and user-friendly StikDebug, just
 
 ## Installation
 
-### Sideload
-
-AltStore source
-
-```text
-https://github.com/swipt-automation/SwipDebug/releases/latest/download/altstore.json
-```
-
-Or download [SwipDebug.ipa](https://github.com/swipt-automation/SwipDebug/releases/latest/download/SwipDebug.ipa).
-
-### TrollStore
-
-TrollApps source
-
-```text
-https://github.com/swipt-automation/SwipDebug/releases/latest/download/trollapps.json
-```
-
-### Jailbreak
-
-APT repository (rootless and roothide)
-
-```text
-https://apt.swipt.io/
-```
-
 ### Nightly builds
 
 Nightly builds are available from the [Nightly release](https://github.com/swipt-automation/SwipDebug/releases/tag/nightly).
@@ -56,16 +30,24 @@ AltStore source
 https://github.com/swipt-automation/SwipDebug/releases/download/nightly/altstore.json
 ```
 
+Or download [SwipDebug.ipa](https://github.com/swipt-automation/SwipDebug/releases/download/nightly/SwipDebug.ipa).
+
 TrollApps source
 
 ```text
 https://github.com/swipt-automation/SwipDebug/releases/download/nightly/trollapps.json
 ```
 
-APT repository
+APT repository (rootless and roothide)
 
 ```text
 https://apt.swipt.io/nightly/
+```
+
+### SwipDebugKit
+
+```swift
+.package(url: "https://github.com/swipt-automation/SwipDebug.git", revision: "nightly")
 ```
 
 ## LICENSE

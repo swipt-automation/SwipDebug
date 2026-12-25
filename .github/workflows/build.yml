@@ -155,9 +155,15 @@ jobs:
           source .github/github.sh
           STABLE=$(git tag -l '[0-9]*' | sort -V | tail -1)
           NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}HEAD")
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" tag -a -f nightly -m "$BUILD_NUMBER" "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach "$GITHUB_SHA"
+          # SwiftPM clones the submodules of a package along with it.
+          git rm --quiet --cached .gitmodules SwipDebug/Resources/DeveloperDiskImage
+          git commit -m "Nightly build $BUILD_NUMBER"
+          git tag -a -f nightly -m "$BUILD_NUMBER"
           retry git push -f origin refs/tags/nightly
-          DRAFT=$(retry create_draft nightly-draft --prerelease --target "$GITHUB_SHA" --title "Nightly build" --notes "$NOTES" \
+          DRAFT=$(retry create_draft nightly-draft --prerelease --target "$(git rev-parse HEAD)" --title "Nightly build" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
             build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/altstore/altstore.json build/altstore/trollapps.json build/altstore/icon.png)
           if PREVIOUS=$(retry gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq .url); then
@@ -194,16 +200,11 @@ jobs:
           fi
           VERSION=$(jq -r .version build/metadata.json)
           STABLE=$(git tag -l '[0-9]*' | sort -V | tail -1)
-          NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}nightly")
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}nightly^")
           git checkout --detach 'nightly^{commit}'
           go run ./internal/cmd/ci restamp_debs
           go run ./internal/cmd/ci metadata
           go run ./internal/cmd/ci altstore -tag "$VERSION"
-          # SwiftPM clones the submodules of a package along with it.
-          git rm --quiet --cached .gitmodules SwipDebug/Resources/DeveloperDiskImage
-          git commit -m "release: $VERSION"
           retry git push origin "HEAD:refs/tags/$VERSION"
           retry gh release create "$VERSION" --verify-tag --title "$VERSION" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
