@@ -5,8 +5,13 @@ import (
 	"slices"
 	"time"
 
+	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/debugserver"
 	"github.com/swipt-automation/libcoredevice/tlspsk"
+
+	"github.com/google/uuid"
 )
 
 type session struct {
@@ -44,8 +49,30 @@ func (s *Server) serveSession(ctx context.Context, cancel context.CancelFunc, ra
 		return conn.succeed(struct{}{})
 	case request.Method == "connect" && peer.granted:
 		return s.connect(ctx, peer, conn, request.Service)
+	case request.Method == "enableJIT" && peer.granted:
+		return s.enableJIT(ctx, peer, conn, request.Process, request.Memory)
 	}
 	return conn.refuse(E.New("unexpected method ", request.Method))
+}
+
+func (s *Server) enableJIT(ctx context.Context, peer *session, conn *clientConn, pid uint64, memory [][2]uint64) error {
+	ctx, cancel := context.WithTimeout(ctx, deviceTimeout)
+	defer cancel()
+	err := s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
+		id := uuid.NewString()
+		s.options.Connected(id, peer.bundleID)
+		defer s.options.Disconnected(id)
+		s.options.ServiceUsed(id, debugserver.Service)
+		return debugserver.EnableJIT(ctx, device, pid, common.Map(memory, func(it [2]uint64) debugserver.MemoryRange {
+			return debugserver.MemoryRange{Start: it[0], End: it[1]}
+		}))
+	})
+	s.returnToOpener(peer.bundleID)
+	if err != nil {
+		s.logger.Info(E.Cause(err, "enable JIT for ", peer.bundleID))
+		return conn.refuse(err)
+	}
+	return conn.succeed(struct{}{})
 }
 
 func (s *Server) identify(peer *session, identity string) []byte {

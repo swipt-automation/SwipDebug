@@ -1,6 +1,5 @@
 import Foundation
 import Network
-import System
 
 actor Connector {
     typealias Request<Value> = @Sendable (_ port: UInt16) async throws -> Value?
@@ -40,21 +39,22 @@ actor Connector {
         }
     }
 
-    func connect(to service: String?) async throws -> FileDescriptor {
+    func authorized<Value: Sendable>(_ operation: @escaping @Sendable (Connection) async throws -> Value) async throws -> Value {
         guard let credential = Credential.saved() else {
             throw SwipDebugError.notAuthorized
         }
-        let request: Request<FileDescriptor> = { port in
+        let request: Request<Value> = { port in
             do {
-                return try await Connection.secure(port: port, credential: credential)?.connect(to: service)
+                guard let connection = try await Connection.secure(port: port, credential: credential) else { return nil }
+                return try await operation(connection)
             } catch SwipDebugError.notAuthorized {
                 try? await Connection.returnToApp(port: port)
                 throw SwipDebugError.notAuthorized
             }
         }
         do {
-            if let descriptor = try await HostApp.keepingAlive({ try await Self.reach(request) }) {
-                return descriptor
+            if let value = try await HostApp.keepingAlive({ try await Self.reach(request) }) {
+                return value
             }
             return try await launchingIfNeeded(request)
         } catch SwipDebugError.notAuthorized {

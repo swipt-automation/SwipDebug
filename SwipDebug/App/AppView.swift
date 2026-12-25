@@ -20,14 +20,7 @@ struct AppView: View {
                             DebugServer.shared.setAllowed(history.app, $0)
                         })
                 }
-                let days = history.days
-                if days.isEmpty {
-                    Section {
-                        Text("Not used yet")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                ForEach(days, id: \.date) { day in
+                ForEach(history.days, id: \.date) { day in
                     DaySection(date: day.date, connections: day.connections)
                 }
             }

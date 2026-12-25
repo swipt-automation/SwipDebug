@@ -9,6 +9,8 @@ final class Connection: Sendable {
         var bundleID: String?
         var purpose: String?
         var service: String?
+        var process: pid_t?
+        var memory: [Range<UInt64>]?
         var ticket: String?
 
         func encoded() throws -> Data {
@@ -103,6 +105,10 @@ final class Connection: Sendable {
 
     func authorize(purpose: String) async throws -> Credential {
         try await send(Request(method: "authorize", purpose: purpose))
+    }
+
+    func enableJIT(for process: pid_t, in memory: [Range<UInt64>]) async throws {
+        let _: Done = try await send(Request(method: "enableJIT", process: process, memory: memory))
     }
 
     func connect(to service: String?) async throws -> FileDescriptor {

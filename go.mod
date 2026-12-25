@@ -5,7 +5,7 @@ go 1.26.8
 require (
 	github.com/google/uuid v1.6.0
 	github.com/sagernet/sing v0.9.7-0.20261221041315-4600cb2a55be
-	github.com/swipt-automation/libcoredevice v0.0.0-20261225123134-6517667f53bb
+	github.com/swipt-automation/libcoredevice v0.0.0-20261225142136-06aeee60f390
 	golang.org/x/sys v0.50.0
 	howett.net/plist v1.0.1
 )

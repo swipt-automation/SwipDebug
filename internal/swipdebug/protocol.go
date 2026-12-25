@@ -19,12 +19,16 @@ const (
 	codeUnavailable     = "unavailable"
 )
 
+const maxRequestSize = 64 << 10
+
 type request struct {
-	Method   string `json:"method"`
-	BundleID string `json:"bundleID"`
-	Purpose  string `json:"purpose"`
-	Service  string `json:"service"`
-	Ticket   string `json:"ticket"`
+	Method   string      `json:"method"`
+	BundleID string      `json:"bundleID"`
+	Purpose  string      `json:"purpose"`
+	Service  string      `json:"service"`
+	Process  uint64      `json:"process"`
+	Memory   [][2]uint64 `json:"memory"`
+	Ticket   string      `json:"ticket"`
 }
 
 type response struct {
@@ -69,7 +73,7 @@ type clientConn struct {
 }
 
 func newClientConn(conn net.Conn) *clientConn {
-	return &clientConn{Conn: conn, reader: bufio.NewReader(conn)}
+	return &clientConn{Conn: conn, reader: bufio.NewReaderSize(conn, maxRequestSize)}
 }
 
 func (c *clientConn) Read(p []byte) (int, error) {
