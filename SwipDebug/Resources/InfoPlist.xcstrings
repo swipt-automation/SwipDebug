@@ -1,0 +1,952 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "shouldTranslate" : false
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتصل SwipDebug بخدمات المطور على هذا الجهاز ويتيح للتطبيقات الأخرى عليه العثور عليها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug се свързва с услугите за разработчици на това устройство и позволява на другите приложения на него да ги намират."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug এই ডিভাইসের ডেভেলপার পরিষেবাগুলির সাথে কানেক্ট করে এবং ডিভাইসের অন্য অ্যাপকে সেগুলি খুঁজে পেতে দেয়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug es connecta als serveis de desenvolupador d’aquest dispositiu i permet que les altres apps del dispositiu els trobin."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace SwipDebug se připojuje k vývojářským službám na tomto zařízení a umožňuje ostatním aplikacím v zařízení je najít."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug opretter forbindelse til udviklertjenester på denne enhed og lader andre apps på enheden finde dem."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug verbindet sich mit den Entwicklerdiensten auf diesem Gerät und macht sie für andere Apps auf dem Gerät auffindbar."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το SwipDebug συνδέεται στις υπηρεσίες προγραμματιστή σε αυτήν τη συσκευή και επιτρέπει στις άλλες εφαρμογές της να τις βρίσκουν."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug connects to developer services on this device and lets other apps on it find them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug se conecta a los servicios de desarrollador de este dispositivo y permite que las demás apps del dispositivo los encuentren."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug se conecta a los servicios de desarrollador de este dispositivo y permite que las demás apps del dispositivo los encuentren."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug muodostaa yhteyden tämän laitteen kehittäjäpalveluihin ja antaa laitteen muiden appien löytää ne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug se connecte aux services de développeur de cet appareil et permet aux autres apps de l’appareil de les trouver."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug se connecte aux services de développeur de cet appareil et permet aux autres apps de l’appareil de les trouver."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug આ ડિવાઇસની ડેવલપર સેવાઓ સાથે કનેક્ટ થાય છે અને તેના પરની અન્ય ઍપને તે શોધવા દે છે."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug מתחבר לשירותי המפתחים במכשיר הזה ומאפשר ליישומים אחרים במכשיר למצוא אותם."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug इस डिवाइस की डेवलपर सेवाओं से कनेक्ट होता है और इस पर मौजूद अन्य ऐप्स को उन्हें ढूँढने देता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug povezuje se s uslugama za programere na ovom uređaju i omogućuje drugim aplikacijama na uređaju da ih pronađu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A SwipDebug csatlakozik az eszköz fejlesztői szolgáltatásaihoz, és lehetővé teszi, hogy az eszközön lévő más appok megtalálják őket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug terhubung ke layanan pengembang di perangkat ini dan memungkinkan app lain di perangkat ini menemukannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug si connette ai servizi per sviluppatori su questo dispositivo e consente alle altre app del dispositivo di trovarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebugは、このデバイスのデベロッパサービスに接続し、デバイス上のほかのアプリがそれらを見つけられるようにします。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug осы құрылғыдағы әзірлеуші қызметтеріне қосылады және құрылғыдағы басқа қолданбаларға оларды табуға мүмкіндік береді."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ಆ್ಯಪ್ ಈ ಸಾಧನದಲ್ಲಿನ ಡೆವಲಪರ್ ಸೇವೆಗಳಿಗೆ ಕನೆಕ್ಟ್ ಆಗುತ್ತದೆ ಮತ್ತು ಸಾಧನದಲ್ಲಿನ ಇತರ ಆ್ಯಪ್‌ಗಳಿಗೆ ಅವುಗಳನ್ನು ಹುಡುಕಲು ಅನುವು ಮಾಡಿಕೊಡುತ್ತದೆ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug는 이 기기의 개발자 서비스에 연결하고 기기의 다른 앱이 해당 서비스를 찾을 수 있도록 합니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„SwipDebug” prisijungia prie šio įrenginio kūrėjo paslaugų ir leidžia kitoms jame esančioms programoms jas rasti."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ഈ ഡിവൈസിലെ ഡെവലപ്പർ സർവീസുകളിലേക്ക് കണക്റ്റ് ചെയ്യുകയും അവ കണ്ടെത്താൻ ഡിവൈസിലെ മറ്റ് ആപ്പുകളെ അനുവദിക്കുകയും ചെയ്യുന്നു."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug या डिव्हाइसवरील डेव्हलपर सेवांशी कनेक्ट होते आणि त्यावरील इतर ॲपना त्या शोधू देते."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug menyambung ke perkhidmatan pembangun pada peranti ini dan membolehkan app lain pada peranti ini mencarinya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug kobler til utviklertjenester på denne enheten og lar andre apper på enheten finne dem."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug maakt verbinding met ontwikkelaarsdiensten op dit apparaat en maakt ze vindbaar voor andere apps op het apparaat."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ଏହି ଡିଭାଇସ୍‌ର ଡେଭଲପର୍ ସେବା ସହ ସଂଯୋଗ କରେ ଏବଂ ଏଥିରେ ଥିବା ଅନ୍ୟ ଆପ୍ସକୁ ସେଗୁଡ଼ିକ ଖୋଜିବାକୁ ଦିଏ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ਇਸ ਡਿਵਾਈਸ ਦੀਆਂ ਡਿਵੈਲਪਰ ਸੇਵਾਵਾਂ ਨਾਲ ਕਨੈਕਟ ਕਰਦੀ ਹੈ ਅਤੇ ਇਸ 'ਤੇ ਮੌਜੂਦ ਹੋਰ ਐਪਾਂ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਲੱਭਣ ਦਿੰਦੀ ਹੈ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja SwipDebug łączy się z usługami deweloperskimi na tym urządzeniu i pozwala innym aplikacjom na nim je znajdować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug se conecta aos serviços de desenvolvedor neste dispositivo e permite que outros apps nele os encontrem."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug liga-se aos serviços de programador neste dispositivo e permite que outras aplicações no dispositivo os encontrem."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația SwipDebug se conectează la serviciile pentru dezvoltatori de pe acest dispozitiv și permite altor aplicații de pe dispozitiv să le găsească."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение SwipDebug подключается к службам разработчика на этом устройстве и позволяет другим приложениям на нем находить эти службы."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apka SwipDebug sa pripája k vývojárskym službám na tomto zariadení a umožňuje ostatným apkám v zariadení ich nájsť."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug se poveže s storitvami za razvijalce v tej napravi in drugim aplikacijam v njej omogoča, da jih najdejo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ansluter till utvecklartjänster på den här enheten och låter andra appar på enheten hitta dem."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug இந்தச் சாதனத்தில் உள்ள டெவலப்பர் சேவைகளுடன் இணைகிறது, மேலும் சாதனத்தில் உள்ள பிற ஆப்ஸ் அவற்றைக் கண்டறிய அனுமதிக்கிறது."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ఈ డివైజ్‌లోని డెవలపర్ సర్వీస్‌లకు కనెక్ట్ అవుతుంది, డివైజ్‌లోని ఇతర యాప్‌లు వాటిని కనుగొనేలా చేస్తుంది."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug เชื่อมต่อกับบริการนักพัฒนาบนอุปกรณ์นี้และช่วยให้แอปอื่นบนอุปกรณ์ค้นหาบริการเหล่านั้นพบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug, bu aygıttaki geliştirici servislerine bağlanır ve aygıttaki diğer uygulamaların bunları bulmasını sağlar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма SwipDebug підключається до служб розробника на цьому пристрої й дає іншим програмам на ньому змогу їх знаходити."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug اس ڈیوائس پر ڈیولپر سروسز سے کنکٹ ہوتا ہے اور اس پر موجود دیگر ایپس کو انہیں تلاش کرنے دیتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug kết nối với các dịch vụ nhà phát triển trên thiết bị này và cho phép các ứng dụng khác trên thiết bị tìm thấy các dịch vụ đó."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 會連線至此裝置上的開發者服務，並讓裝置上的其他 App 找到這些服務。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 会连接此设备上的开发者服务，并让此设备上的其他 App 找到这些服务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 會連線至此裝置上的開發者服務，並讓裝置上的其他 App 找到這些服務。"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location Always and When In Use Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل SwipDebug على موقعك التقريبي فقط ليظل قيد التشغيل أثناء استخدامك لتطبيقات أخرى أو عندما يكون الجهاز مقفلًا. ولا يحتفظ بموقعك ولا يرسله إلى أي مكان."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug получава приблизителното Ви местоположение само за да продължи да работи, докато използвате други приложения или устройството е заключено. Приложението не съхранява местоположението Ви и не го изпраща никъде."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি অন্য অ্যাপ ব্যবহার করার সময় বা ডিভাইস লক থাকা অবস্থায় চালু থাকার জন্যই শুধু SwipDebug-এ আপনার আনুমানিক লোকেশন নেওয়া হয়। আপনার লোকেশন সেভ করে রাখা বা কোথাও পাঠানো হয় না।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug obté la teva ubicació aproximada només per poder continuar executant-se mentre utilitzes altres apps o mentre el dispositiu està bloquejat. No desa la ubicació ni l’envia enlloc."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace SwipDebug zjišťuje vaši přibližnou polohu pouze proto, aby zůstala spuštěná, když používáte jiné aplikace nebo je zařízení zamknuté. Vaši polohu neukládá ani ji nikam neodesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug henter kun din omtrentlige lokalitet for at kunne blive ved med at køre, mens du bruger andre apps, eller mens enheden er låst. Lokaliteten bliver hverken gemt eller sendt nogen steder hen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ruft deinen ungefähren Standort nur ab, um aktiv zu bleiben, während du andere Apps verwendest oder das Gerät gesperrt ist. Dein Standort wird weder aufbewahrt noch irgendwohin gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το SwipDebug λαμβάνει την κατά προσέγγιση τοποθεσία σας μόνο για να παραμένει σε εκτέλεση ενώ χρησιμοποιείτε άλλες εφαρμογές ή όταν η συσκευή είναι κλειδωμένη. Δεν διατηρεί την τοποθεσία σας ούτε τη στέλνει πουθενά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug gets your approximate location only to keep running while you use other apps or the device is locked. It doesn’t keep your location or send it anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtiene tu ubicación aproximada solo para seguir ejecutándose mientras usas otras apps o el dispositivo está bloqueado. No guarda tu ubicación ni la envía a ningún sitio."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtiene tu ubicación aproximada sólo para seguir ejecutándose mientras usas otras apps o cuando el dispositivo está bloqueado. No guarda tu ubicación ni la envía a ningún lugar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug hakee likimääräisen sijaintisi vain, jotta se voi pysyä käynnissä, kun käytät muita appeja tai laite on lukittuna. Se ei tallenna sijaintiasi eikä lähetä sitä minnekään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtient votre position approximative uniquement pour continuer à s’exécuter lorsque vous utilisez d’autres apps ou que l’appareil est verrouillé. L’app ne conserve pas votre position et ne l’envoie nulle part."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug obtient votre position approximative uniquement pour rester active lorsque vous utilisez d’autres apps ou que l’appareil est verrouillé. Elle ne conserve pas votre position et ne l’envoie nulle part."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "તમે અન્ય ઍપનો ઉપયોગ કરો અથવા ડિવાઇસ લૉક હોય ત્યારે ચાલુ રહેવા માટે જ SwipDebug તમારું અંદાજિત સ્થાન મેળવે છે. તે તમારું સ્થાન સાચવતું નથી કે ક્યાંય મોકલતું નથી."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug מקבל את המיקום המשוער שלך רק כדי להמשיך לפעול בזמן שימוש ביישומים אחרים או כשהמכשיר נעול. המיקום לא נשמר ולא נשלח לשום מקום."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप अन्य ऐप्स का उपयोग करते हैं या डिवाइस लॉक होता है, तब चालू रहने के लिए ही SwipDebug आपकी अनुमानित लोकेशन प्राप्त करता है। यह आपकी लोकेशन न तो सहेजता है और न ही उसे कहीं भेजता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug dohvaća vašu približnu lokaciju samo kako bi ostala pokrenuta dok upotrebljavate druge aplikacije ili je uređaj zaključan. Ne sprema vašu lokaciju niti je bilo kamo šalje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A SwipDebug csak azért kéri le az Ön hozzávetőleges helyzetét, hogy továbbra is futhasson, amíg Ön más appokat használ, vagy az eszköz le van zárva. A helyadatokat nem tárolja, és sehová sem küldi el."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug mendapatkan lokasi perkiraan Anda hanya untuk tetap berjalan saat Anda menggunakan app lain atau saat perangkat terkunci. SwipDebug tidak menyimpan lokasi Anda atau mengirimkannya ke mana pun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ottiene la tua posizione approssimativa solo per restare in esecuzione mentre usi altre app o il dispositivo è bloccato. Non memorizza la tua posizione e non la invia da nessuna parte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebugは、ほかのアプリを使用しているときやデバイスがロックされているときにも実行し続けるためだけに、おおよその位置情報を取得します。位置情報を保存したり、どこかに送信したりすることはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug басқа қолданбаларды пайдаланып жатқанда немесе құрылғы құлыпталғанда жұмыс істеп тұру үшін ғана шамамен орналасуыңызды алады. Ол орналасуыңызды сақтамайды және ешқайда жібермейді."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ನೀವು ಇತರ ಆ್ಯಪ್‌ಗಳನ್ನು ಬಳಸುತ್ತಿರುವಾಗ ಅಥವಾ ಸಾಧನ ಲಾಕ್ ಆಗಿರುವಾಗ ಚಾಲನೆಯಲ್ಲಿರಲು ಮಾತ್ರ SwipDebug ಆ್ಯಪ್ ನಿಮ್ಮ ಅಂದಾಜು ಸ್ಥಳವನ್ನು ಪಡೆಯುತ್ತದೆ. ಇದು ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug는 다른 앱을 사용하거나 기기가 잠겨 있는 동안에도 계속 실행되기 위해서만 사용자의 대략적인 위치를 가져옵니다. 위치 정보를 보관하거나 다른 곳으로 전송하지 않습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„SwipDebug” nustato apytikslę jūsų vietovę tik tam, kad galėtų toliau veikti, kai naudojate kitas programas arba įrenginys užrakintas. Programa nesaugo jūsų vietovės ir niekur jos nesiunčia."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "നിങ്ങൾ മറ്റ് ആപ്പുകൾ ഉപയോഗിക്കുമ്പോഴോ ഡിവൈസ് ലോക്ക് ചെയ്തിരിക്കുമ്പോഴോ പ്രവർത്തിച്ചുകൊണ്ടിരിക്കാൻ മാത്രമാണ് SwipDebug നിങ്ങളുടെ ഏകദേശ ലൊക്കേഷൻ ലഭ്യമാക്കുന്നത്. ഇത് നിങ്ങളുടെ ലൊക്കേഷൻ സൂക്ഷിക്കുകയോ എവിടേക്കും അയയ്ക്കുകയോ ചെയ്യുന്നില്ല."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तुम्ही इतर ॲप वापरत असताना किंवा डिव्हाइस लॉक असताना चालू राहण्यासाठीच SwipDebug तुमचे अंदाजे स्थान मिळवते. ते तुमचे स्थान साठवत नाही किंवा कुठेही पाठवत नाही."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug mendapatkan lokasi anggaran anda hanya untuk kekal berjalan semasa anda menggunakan app lain atau semasa peranti dikunci. Ia tidak menyimpan lokasi anda atau menghantarnya ke mana-mana."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug henter omtrentlig posisjon bare for å fortsette å kjøre mens du bruker andre apper eller enheten er låst. Posisjonen lagres ikke og sendes ingen steder."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug gebruikt je geschatte locatie alleen om actief te blijven terwijl je andere apps gebruikt of het apparaat is vergrendeld. Je locatie wordt niet bewaard en nergens naartoe verstuurd."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଆପଣ ଅନ୍ୟ ଆପ୍ ବ୍ୟବହାର କରୁଥିବା ସମୟରେ କିମ୍ବା ଡିଭାଇସ୍ ଲକ୍ ଥିବା ସମୟରେ ଚାଲୁ ରହିବା ପାଇଁ ହିଁ SwipDebug ଆପଣଙ୍କ ଆନୁମାନିକ ଲୋକେଶନ୍ ପାଏ। ଏହା ଆପଣଙ୍କ ଲୋକେଶନ୍ ସେଭ୍ କରେ ନାହିଁ କିମ୍ବା କୌଣସି ସ୍ଥାନକୁ ପଠାଏ ନାହିଁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ਤੁਹਾਡਾ ਅੰਦਾਜ਼ਨ ਟਿਕਾਣਾ ਸਿਰਫ਼ ਇਸ ਲਈ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ ਤਾਂ ਜੋ ਤੁਹਾਡੇ ਵੱਲੋਂ ਹੋਰ ਐਪਾਂ ਵਰਤਣ ਵੇਲੇ ਜਾਂ ਡਿਵਾਈਸ ਲਾਕ ਹੋਣ 'ਤੇ ਵੀ ਇਹ ਚੱਲਦੀ ਰਹੇ। ਇਹ ਤੁਹਾਡਾ ਟਿਕਾਣਾ ਨਾ ਤਾਂ ਰੱਖਿਅਤ ਕਰਦੀ ਹੈ ਅਤੇ ਨਾ ਹੀ ਇਸਨੂੰ ਕਿਤੇ ਭੇਜਦੀ ਹੈ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja SwipDebug pobiera Twoją przybliżoną lokalizację tylko po to, aby nadal działać, gdy korzystasz z innych aplikacji lub urządzenie jest zablokowane. Nie przechowuje Twojej lokalizacji ani nigdzie jej nie wysyła."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug obtém sua localização aproximada apenas para continuar em execução enquanto você usa outros apps ou quando o dispositivo está bloqueado. Ele não armazena sua localização nem a envia para lugar nenhum."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug obtém a sua localização aproximada apenas para continuar em execução enquanto usa outras aplicações ou quando o dispositivo está bloqueado. A localização não é guardada nem enviada para lado nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația SwipDebug obține locația aproximativă doar pentru a continua să ruleze în timp ce utilizați alte aplicații sau dispozitivul este blocat. Aplicația nu stochează locația și nu o trimite nicăieri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug получает приблизительную геопозицию только для того, чтобы продолжать работу, пока Вы используете другие приложения или устройство заблокировано. Приложение не сохраняет геопозицию и никуда ее не передает."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apka SwipDebug získava vašu približnú polohu iba na to, aby zostala spustená, keď používate iné apky alebo je zariadenie zamknuté. Polohu neukladá ani ju nikam neodosiela."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug pridobi vašo približno lokacijo samo zato, da lahko še naprej deluje, medtem ko uporabljate druge aplikacije ali je naprava zaklenjena. Vaše lokacije ne shranjuje in je nikamor ne pošilja."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug hämtar din ungefärliga plats endast för att kunna fortsätta köras medan du använder andra appar eller när enheten är låst. Din plats sparas inte och skickas inte någonstans."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் பிற ஆப்ஸைப் பயன்படுத்தும்போதோ சாதனம் பூட்டப்பட்டிருக்கும்போதோ தொடர்ந்து இயங்குவதற்காக மட்டுமே SwipDebug உங்கள் தோராயமான இருப்பிடத்தைப் பெறுகிறது. இது உங்கள் இருப்பிடத்தைச் சேமிப்பதோ எங்கும் அனுப்புவதோ இல்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "మీరు ఇతర యాప్‌లను ఉపయోగిస్తున్నప్పుడు లేదా డివైజ్ లాక్ అయి ఉన్నప్పుడు కూడా రన్ అవుతూ ఉండటానికి మాత్రమే SwipDebug మీ సుమారు లొకేషన్‌ను పొందుతుంది. ఇది మీ లొకేషన్‌ను సేవ్ చేయదు, ఎక్కడికీ పంపదు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug จะรับตำแหน่งที่ตั้งโดยประมาณของคุณเพื่อให้ทำงานต่อไปได้ขณะที่คุณใช้แอปอื่นหรือขณะที่อุปกรณ์ล็อคอยู่เท่านั้น SwipDebug จะไม่เก็บตำแหน่งที่ตั้งของคุณหรือส่งไปที่ใดๆ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug yaklaşık konumunuzu yalnızca siz başka uygulamaları kullanırken veya aygıt kilitliyken çalışmaya devam etmek için alır. Konumunuzu saklamaz veya hiçbir yere göndermez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма SwipDebug отримує приблизну локацію лише для того, щоб і далі працювати, коли ви користуєтеся іншими програмами або пристрій замкнено. Вона не зберігає дані про локацію й нікуди їх не надсилає."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug کی طرف سے آپ کا تقریبی مقام صرف اس لیے حاصل کیا جاتا ہے تاکہ دیگر ایپ استعمال کرنے یا ڈیوائس لاک ہونے کے دوران بھی یہ چلتا رہے۔ آپ کا مقام نہ تو محفوظ کیا جاتا ہے اور نہ ہی کہیں بھیجا جاتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug chỉ lấy vị trí gần đúng của bạn để tiếp tục chạy khi bạn sử dụng các ứng dụng khác hoặc khi thiết bị bị khóa. Ứng dụng không lưu giữ vị trí của bạn và không gửi vị trí đi bất kỳ đâu."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 取得你的大約位置，僅用於在你使用其他 App 或裝置鎖定時保持執行。它不會保留你的位置，也不會將位置傳送到任何地方。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 获取你的大致位置，只是为了在你使用其他 App 或锁定设备时保持运行。它不会保存你的位置，也不会把位置发送到任何地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 取得你的大約位置，僅用於在你使用其他 App 或裝置鎖定時保持執行。它不會保留你的位置，也不會將位置傳送到任何地方。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location When In Use Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل SwipDebug على موقعك التقريبي فقط ليظل قيد التشغيل أثناء استخدامك لتطبيقات أخرى أو عندما يكون الجهاز مقفلًا. ولا يحتفظ بموقعك ولا يرسله إلى أي مكان."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug получава приблизителното Ви местоположение само за да продължи да работи, докато използвате други приложения или устройството е заключено. Приложението не съхранява местоположението Ви и не го изпраща никъде."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি অন্য অ্যাপ ব্যবহার করার সময় বা ডিভাইস লক থাকা অবস্থায় চালু থাকার জন্যই শুধু SwipDebug-এ আপনার আনুমানিক লোকেশন নেওয়া হয়। আপনার লোকেশন সেভ করে রাখা বা কোথাও পাঠানো হয় না।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug obté la teva ubicació aproximada només per poder continuar executant-se mentre utilitzes altres apps o mentre el dispositiu està bloquejat. No desa la ubicació ni l’envia enlloc."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace SwipDebug zjišťuje vaši přibližnou polohu pouze proto, aby zůstala spuštěná, když používáte jiné aplikace nebo je zařízení zamknuté. Vaši polohu neukládá ani ji nikam neodesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug henter kun din omtrentlige lokalitet for at kunne blive ved med at køre, mens du bruger andre apps, eller mens enheden er låst. Lokaliteten bliver hverken gemt eller sendt nogen steder hen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ruft deinen ungefähren Standort nur ab, um aktiv zu bleiben, während du andere Apps verwendest oder das Gerät gesperrt ist. Dein Standort wird weder aufbewahrt noch irgendwohin gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το SwipDebug λαμβάνει την κατά προσέγγιση τοποθεσία σας μόνο για να παραμένει σε εκτέλεση ενώ χρησιμοποιείτε άλλες εφαρμογές ή όταν η συσκευή είναι κλειδωμένη. Δεν διατηρεί την τοποθεσία σας ούτε τη στέλνει πουθενά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug gets your approximate location only to keep running while you use other apps or the device is locked. It doesn’t keep your location or send it anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtiene tu ubicación aproximada solo para seguir ejecutándose mientras usas otras apps o el dispositivo está bloqueado. No guarda tu ubicación ni la envía a ningún sitio."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtiene tu ubicación aproximada sólo para seguir ejecutándose mientras usas otras apps o cuando el dispositivo está bloqueado. No guarda tu ubicación ni la envía a ningún lugar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug hakee likimääräisen sijaintisi vain, jotta se voi pysyä käynnissä, kun käytät muita appeja tai laite on lukittuna. Se ei tallenna sijaintiasi eikä lähetä sitä minnekään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug obtient votre position approximative uniquement pour continuer à s’exécuter lorsque vous utilisez d’autres apps ou que l’appareil est verrouillé. L’app ne conserve pas votre position et ne l’envoie nulle part."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app SwipDebug obtient votre position approximative uniquement pour rester active lorsque vous utilisez d’autres apps ou que l’appareil est verrouillé. Elle ne conserve pas votre position et ne l’envoie nulle part."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "તમે અન્ય ઍપનો ઉપયોગ કરો અથવા ડિવાઇસ લૉક હોય ત્યારે ચાલુ રહેવા માટે જ SwipDebug તમારું અંદાજિત સ્થાન મેળવે છે. તે તમારું સ્થાન સાચવતું નથી કે ક્યાંય મોકલતું નથી."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug מקבל את המיקום המשוער שלך רק כדי להמשיך לפעול בזמן שימוש ביישומים אחרים או כשהמכשיר נעול. המיקום לא נשמר ולא נשלח לשום מקום."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप अन्य ऐप्स का उपयोग करते हैं या डिवाइस लॉक होता है, तब चालू रहने के लिए ही SwipDebug आपकी अनुमानित लोकेशन प्राप्त करता है। यह आपकी लोकेशन न तो सहेजता है और न ही उसे कहीं भेजता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug dohvaća vašu približnu lokaciju samo kako bi ostala pokrenuta dok upotrebljavate druge aplikacije ili je uređaj zaključan. Ne sprema vašu lokaciju niti je bilo kamo šalje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A SwipDebug csak azért kéri le az Ön hozzávetőleges helyzetét, hogy továbbra is futhasson, amíg Ön más appokat használ, vagy az eszköz le van zárva. A helyadatokat nem tárolja, és sehová sem küldi el."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug mendapatkan lokasi perkiraan Anda hanya untuk tetap berjalan saat Anda menggunakan app lain atau saat perangkat terkunci. SwipDebug tidak menyimpan lokasi Anda atau mengirimkannya ke mana pun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ottiene la tua posizione approssimativa solo per restare in esecuzione mentre usi altre app o il dispositivo è bloccato. Non memorizza la tua posizione e non la invia da nessuna parte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebugは、ほかのアプリを使用しているときやデバイスがロックされているときにも実行し続けるためだけに、おおよその位置情報を取得します。位置情報を保存したり、どこかに送信したりすることはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug басқа қолданбаларды пайдаланып жатқанда немесе құрылғы құлыпталғанда жұмыс істеп тұру үшін ғана шамамен орналасуыңызды алады. Ол орналасуыңызды сақтамайды және ешқайда жібермейді."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ನೀವು ಇತರ ಆ್ಯಪ್‌ಗಳನ್ನು ಬಳಸುತ್ತಿರುವಾಗ ಅಥವಾ ಸಾಧನ ಲಾಕ್ ಆಗಿರುವಾಗ ಚಾಲನೆಯಲ್ಲಿರಲು ಮಾತ್ರ SwipDebug ಆ್ಯಪ್ ನಿಮ್ಮ ಅಂದಾಜು ಸ್ಥಳವನ್ನು ಪಡೆಯುತ್ತದೆ. ಇದು ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug는 다른 앱을 사용하거나 기기가 잠겨 있는 동안에도 계속 실행되기 위해서만 사용자의 대략적인 위치를 가져옵니다. 위치 정보를 보관하거나 다른 곳으로 전송하지 않습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„SwipDebug” nustato apytikslę jūsų vietovę tik tam, kad galėtų toliau veikti, kai naudojate kitas programas arba įrenginys užrakintas. Programa nesaugo jūsų vietovės ir niekur jos nesiunčia."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "നിങ്ങൾ മറ്റ് ആപ്പുകൾ ഉപയോഗിക്കുമ്പോഴോ ഡിവൈസ് ലോക്ക് ചെയ്തിരിക്കുമ്പോഴോ പ്രവർത്തിച്ചുകൊണ്ടിരിക്കാൻ മാത്രമാണ് SwipDebug നിങ്ങളുടെ ഏകദേശ ലൊക്കേഷൻ ലഭ്യമാക്കുന്നത്. ഇത് നിങ്ങളുടെ ലൊക്കേഷൻ സൂക്ഷിക്കുകയോ എവിടേക്കും അയയ്ക്കുകയോ ചെയ്യുന്നില്ല."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तुम्ही इतर ॲप वापरत असताना किंवा डिव्हाइस लॉक असताना चालू राहण्यासाठीच SwipDebug तुमचे अंदाजे स्थान मिळवते. ते तुमचे स्थान साठवत नाही किंवा कुठेही पाठवत नाही."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug mendapatkan lokasi anggaran anda hanya untuk kekal berjalan semasa anda menggunakan app lain atau semasa peranti dikunci. Ia tidak menyimpan lokasi anda atau menghantarnya ke mana-mana."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug henter omtrentlig posisjon bare for å fortsette å kjøre mens du bruker andre apper eller enheten er låst. Posisjonen lagres ikke og sendes ingen steder."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug gebruikt je geschatte locatie alleen om actief te blijven terwijl je andere apps gebruikt of het apparaat is vergrendeld. Je locatie wordt niet bewaard en nergens naartoe verstuurd."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଆପଣ ଅନ୍ୟ ଆପ୍ ବ୍ୟବହାର କରୁଥିବା ସମୟରେ କିମ୍ବା ଡିଭାଇସ୍ ଲକ୍ ଥିବା ସମୟରେ ଚାଲୁ ରହିବା ପାଇଁ ହିଁ SwipDebug ଆପଣଙ୍କ ଆନୁମାନିକ ଲୋକେଶନ୍ ପାଏ। ଏହା ଆପଣଙ୍କ ଲୋକେଶନ୍ ସେଭ୍ କରେ ନାହିଁ କିମ୍ବା କୌଣସି ସ୍ଥାନକୁ ପଠାଏ ନାହିଁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ਤੁਹਾਡਾ ਅੰਦਾਜ਼ਨ ਟਿਕਾਣਾ ਸਿਰਫ਼ ਇਸ ਲਈ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ ਤਾਂ ਜੋ ਤੁਹਾਡੇ ਵੱਲੋਂ ਹੋਰ ਐਪਾਂ ਵਰਤਣ ਵੇਲੇ ਜਾਂ ਡਿਵਾਈਸ ਲਾਕ ਹੋਣ 'ਤੇ ਵੀ ਇਹ ਚੱਲਦੀ ਰਹੇ। ਇਹ ਤੁਹਾਡਾ ਟਿਕਾਣਾ ਨਾ ਤਾਂ ਰੱਖਿਅਤ ਕਰਦੀ ਹੈ ਅਤੇ ਨਾ ਹੀ ਇਸਨੂੰ ਕਿਤੇ ਭੇਜਦੀ ਹੈ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja SwipDebug pobiera Twoją przybliżoną lokalizację tylko po to, aby nadal działać, gdy korzystasz z innych aplikacji lub urządzenie jest zablokowane. Nie przechowuje Twojej lokalizacji ani nigdzie jej nie wysyła."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug obtém sua localização aproximada apenas para continuar em execução enquanto você usa outros apps ou quando o dispositivo está bloqueado. Ele não armazena sua localização nem a envia para lugar nenhum."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O SwipDebug obtém a sua localização aproximada apenas para continuar em execução enquanto usa outras aplicações ou quando o dispositivo está bloqueado. A localização não é guardada nem enviada para lado nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația SwipDebug obține locația aproximativă doar pentru a continua să ruleze în timp ce utilizați alte aplicații sau dispozitivul este blocat. Aplicația nu stochează locația și nu o trimite nicăieri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug получает приблизительную геопозицию только для того, чтобы продолжать работу, пока Вы используете другие приложения или устройство заблокировано. Приложение не сохраняет геопозицию и никуда ее не передает."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apka SwipDebug získava vašu približnú polohu iba na to, aby zostala spustená, keď používate iné apky alebo je zariadenie zamknuté. Polohu neukladá ani ju nikam neodosiela."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacija SwipDebug pridobi vašo približno lokacijo samo zato, da lahko še naprej deluje, medtem ko uporabljate druge aplikacije ali je naprava zaklenjena. Vaše lokacije ne shranjuje in je nikamor ne pošilja."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug hämtar din ungefärliga plats endast för att kunna fortsätta köras medan du använder andra appar eller när enheten är låst. Din plats sparas inte och skickas inte någonstans."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் பிற ஆப்ஸைப் பயன்படுத்தும்போதோ சாதனம் பூட்டப்பட்டிருக்கும்போதோ தொடர்ந்து இயங்குவதற்காக மட்டுமே SwipDebug உங்கள் தோராயமான இருப்பிடத்தைப் பெறுகிறது. இது உங்கள் இருப்பிடத்தைச் சேமிப்பதோ எங்கும் அனுப்புவதோ இல்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "మీరు ఇతర యాప్‌లను ఉపయోగిస్తున్నప్పుడు లేదా డివైజ్ లాక్ అయి ఉన్నప్పుడు కూడా రన్ అవుతూ ఉండటానికి మాత్రమే SwipDebug మీ సుమారు లొకేషన్‌ను పొందుతుంది. ఇది మీ లొకేషన్‌ను సేవ్ చేయదు, ఎక్కడికీ పంపదు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug จะรับตำแหน่งที่ตั้งโดยประมาณของคุณเพื่อให้ทำงานต่อไปได้ขณะที่คุณใช้แอปอื่นหรือขณะที่อุปกรณ์ล็อคอยู่เท่านั้น SwipDebug จะไม่เก็บตำแหน่งที่ตั้งของคุณหรือส่งไปที่ใดๆ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug yaklaşık konumunuzu yalnızca siz başka uygulamaları kullanırken veya aygıt kilitliyken çalışmaya devam etmek için alır. Konumunuzu saklamaz veya hiçbir yere göndermez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма SwipDebug отримує приблизну локацію лише для того, щоб і далі працювати, коли ви користуєтеся іншими програмами або пристрій замкнено. Вона не зберігає дані про локацію й нікуди їх не надсилає."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug کی طرف سے آپ کا تقریبی مقام صرف اس لیے حاصل کیا جاتا ہے تاکہ دیگر ایپ استعمال کرنے یا ڈیوائس لاک ہونے کے دوران بھی یہ چلتا رہے۔ آپ کا مقام نہ تو محفوظ کیا جاتا ہے اور نہ ہی کہیں بھیجا جاتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug chỉ lấy vị trí gần đúng của bạn để tiếp tục chạy khi bạn sử dụng các ứng dụng khác hoặc khi thiết bị bị khóa. Ứng dụng không lưu giữ vị trí của bạn và không gửi vị trí đi bất kỳ đâu."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 取得你的大約位置，僅用於在你使用其他 App 或裝置鎖定時保持執行。它不會保留你的位置，也不會將位置傳送到任何地方。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 获取你的大致位置，只是为了在你使用其他 App 或锁定设备时保持运行。它不会保存你的位置，也不会把位置发送到任何地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 取得你的大約位置，僅用於在你使用其他 App 或裝置鎖定時保持執行。它不會保留你的位置，也不會將位置傳送到任何地方。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

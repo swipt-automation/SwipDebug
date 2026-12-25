@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "name": "LibSwipDebug",
+  "package": "./libswipdebug",
+  "build": {
+    "trimpath": true,
+    "buildvcs": false,
+    "ldflags": "-s -w -buildid="
+  },
+  "platforms": [
+    {
+      "type": "apple",
+      "ios_version": "17.0",
+      "targets": ["ios/arm64"],
+      "output": "Frameworks/LibSwipDebug"
+    }
+  ]
+}

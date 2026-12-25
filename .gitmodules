@@ -1,0 +1,3 @@
+[submodule "DeveloperDiskImage"]
+	path = SwipDebug/Resources/DeveloperDiskImage
+	url = https://github.com/swipt-automation/DeveloperDiskImage.git

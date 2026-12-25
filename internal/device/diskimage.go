@@ -1,0 +1,169 @@
+package device
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"path/filepath"
+
+	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/sagernet/sing/common/logger"
+	"github.com/swipt-automation/SwipDebug/internal/version"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/imagemounter"
+)
+
+var errRemounted = E.New("the Developer Disk Image is mounted now; reconnecting to reach its services")
+
+// The Developer Disk Image has a Cryptex identity without ApBoardID or ApChipID; its personalized identities include both
+// (DDI 27B52, Restore/BuildManifest.plist, BuildIdentities 0..139 and 140).
+var diskImageVariants = []imagemounter.Variant{imagemounter.Cryptex, imagemounter.Personalized}
+
+type diskImages struct {
+	directory string
+	inUse     func() bool
+	logger    logger.ContextLogger
+	relisted  bool
+	replaced  bool
+	current   bool
+}
+
+func (d *diskImages) prepare(ctx context.Context, device *coredevice.Device) error {
+	if d.current && device.HasService(displayService) {
+		return nil
+	}
+	images := imagemounter.New(device, d.logger)
+	current, knownVersion := version.Parse(device.Info().OSVersion)
+	// iOS installs the Developer Disk Image as a cryptex from 26.4 (pymobiledevice3
+	// eed1fde, pymobiledevice3/services/cryptexd.py, DDI_CRYPTEX_MIN_VERSION).
+	cryptexSupported := !knownVersion || current.AtLeast(version.Version{26, 4})
+	variants := []imagemounter.Variant{imagemounter.Personalized}
+	if cryptexSupported {
+		variants = diskImageVariants
+	}
+	status, err := images.Status(ctx)
+	if err != nil {
+		return E.Cause(err, "read the Developer Disk Image's state")
+	}
+	if status.Mounted != imagemounter.None {
+		if status.CryptexError == nil {
+			if err = d.update(ctx, images, status, variants[0]); err != nil {
+				return err
+			}
+		}
+		if device.HasService(displayService) {
+			d.relisted = false
+			return nil
+		}
+		if !d.relisted {
+			d.relisted = true
+			return errRemounted
+		}
+		return nil
+	}
+	if !status.DeveloperMode {
+		return newError(ProblemDeveloperModeOff, "Developer Mode is off; turn it on in Settings › Privacy & Security › Developer Mode")
+	}
+	directory := d.directory
+	if directory == "" {
+		return newError(ProblemNoDiskImage, "the Developer Disk Image is not mounted, and there is no directory for its files")
+	}
+	var failure error
+	if cryptexSupported && status.CryptexError != nil {
+		d.logger.Warn("cryptexd failed, trying the personalized disk image first: ", status.CryptexError)
+		failure = E.Cause(status.CryptexError, "list installed cryptexes")
+		variants = []imagemounter.Variant{imagemounter.Personalized, imagemounter.Cryptex}
+	}
+	found, hasCopy := false, false
+	for _, variant := range variants {
+		image, err := loadDiskImage(directory, variant)
+		if err != nil {
+			d.logger.Info(E.Cause(err, "load the ", variant, " Developer Disk Image"))
+			failure = E.Errors(failure, err)
+			hasCopy = hasCopy || !errors.Is(err, fs.ErrNotExist)
+			continue
+		}
+		found = true
+		d.logger.Info("mounting the ", variant, " Developer Disk Image ", image.Build())
+		err = images.Mount(ctx, image, variant)
+		switch {
+		case err == nil, errors.Is(err, imagemounter.ErrAlreadyMounted):
+			d.logger.Info("mounted the ", variant, " Developer Disk Image")
+			d.relisted = true
+			return errRemounted
+		case errors.Is(err, imagemounter.ErrDeveloperModeOff):
+			return &Error{Problem: ProblemDeveloperModeOff, Err: err}
+		case ctx.Err() != nil:
+			return ctx.Err()
+		}
+		d.logger.Warn(E.Cause(err, "mount the ", variant, " Developer Disk Image"))
+		failure = E.Errors(failure, E.Cause(err, "mount ", variant))
+	}
+	if !found {
+		if !hasCopy {
+			return newError(ProblemNoDiskImage, "the Developer Disk Image is not mounted, and there is no copy of it to mount")
+		}
+		return &Error{Problem: ProblemNoDiskImage, Err: E.Cause(failure, "the Developer Disk Image is not mounted, and ", directory, " has no usable copy")}
+	}
+	return &Error{Problem: ProblemDiskImage, Err: failure}
+}
+
+func (d *diskImages) update(ctx context.Context, images *imagemounter.Client, status imagemounter.Status, preferred imagemounter.Variant) error {
+	if d.directory == "" || status.Build == "" {
+		return nil
+	}
+	variant := preferred
+	if status.Mounted == imagemounter.Cryptex {
+		variant = imagemounter.Cryptex
+	}
+	image, err := loadDiskImage(d.directory, variant)
+	if err != nil {
+		d.logger.Info(E.Cause(err, "load the ", variant, " disk image to replace the Developer Disk Image ", status.Build))
+		return nil
+	}
+	outdated, err := image.NewerThan(status.Build)
+	if err != nil {
+		return &Error{Problem: ProblemDiskImage, Err: E.Cause(err, "compare the Developer Disk Image's version")}
+	}
+	if !outdated {
+		d.replaced = false
+		d.current = true
+		return nil
+	}
+	if d.replaced {
+		d.logger.Warn("the Developer Disk Image ", status.Build, " is still older than ", image.Build(), " after replacing it")
+		return nil
+	}
+	if d.inUse() {
+		d.logger.Info("clients are connected; keeping the Developer Disk Image ", status.Build, " instead of replacing it with ", image.Build())
+		return nil
+	}
+	d.logger.Info("replacing the Developer Disk Image ", status.Build, " with ", image.Build())
+	if variant == imagemounter.Cryptex {
+		err = images.ReplaceWithCryptex(ctx, image, status.Mounted)
+	} else {
+		err = images.Unmount(ctx, status.Mounted)
+	}
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		d.logger.Warn(E.Cause(err, "replace the Developer Disk Image ", status.Build, " with ", image.Build()))
+	}
+	d.replaced = true
+	d.relisted = true
+	return errRemounted
+}
+
+func loadDiskImage(directory string, variant imagemounter.Variant) (image *imagemounter.Image, err error) {
+	for _, location := range []string{directory, filepath.Join(directory, variant.String())} {
+		image, err = imagemounter.LoadImage(location)
+		if err == nil {
+			err = image.Verify(variant)
+		}
+		if err == nil {
+			return image, nil
+		}
+	}
+	return nil, E.Cause(err, "verify ", variant)
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="29" height="29" viewBox="0 0 1024 1024">
+  <!-- Modified from Twemoji 1f4dc (https://github.com/jdecked/twemoji). Copyright (c) 2022-present Jason Sofonia & Justine De Caires, Copyright (c) 2014-2021 Twitter. Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ -->
+  <rect width="1024" height="1024" fill="#455A64"/>
+  <g transform="translate(212 212) scale(16.67)">
+    <path fill="#ECEFF1" d="M32 0H10C7.791 0 6 1.791 6 4v24H4c-2.209 0-4 1.791-4 4s1.791 4 4 4h24c2.209 0 4-1.791 4-4V8c2.209 0 4-1.791 4-4s-1.791-4-4-4z"/>
+    <g fill="#455A64">
+      <rect x="8.5" y="8.15" width="22.5" height="1.7"/>
+      <circle cx="10" cy="4" r="1.7"/>
+      <circle cx="4" cy="32" r="1.7"/>
+      <rect x="14" y="14.5" width="12" height="3"/>
+      <rect x="14" y="19.9" width="12" height="3"/>
+      <rect x="14" y="25.3" width="12" height="3"/>
+      <rect x="12.4" y="12" width="3.2" height="19.4" rx="1.6"/>
+      <rect x="24.4" y="12" width="3.2" height="19.4" rx="1.6"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,257 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5D0000000000000000000201 /* SwipDebugKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5D0000000000000000000B01 /* SwipDebugKit */; };
+		5D0000000000000000000202 /* IDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 5D0000000000000000000B02 /* IDevice */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		5D0000000000000000000101 /* SwipDebugExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwipDebugExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5D0000000000000000000302 /* Exceptions for "SwipDebugExample" folder in "SwipDebugExample" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5D0000000000000000000501 /* SwipDebugExample */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5D0000000000000000000301 /* SwipDebugExample */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5D0000000000000000000302 /* Exceptions for "SwipDebugExample" folder in "SwipDebugExample" target */,
+			);
+			path = SwipDebugExample;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5D0000000000000000000402 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D0000000000000000000201 /* SwipDebugKit in Frameworks */,
+				5D0000000000000000000202 /* IDevice in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5D0000000000000000000303 = {
+			isa = PBXGroup;
+			children = (
+				5D0000000000000000000301 /* SwipDebugExample */,
+				5D0000000000000000000304 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5D0000000000000000000304 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5D0000000000000000000101 /* SwipDebugExample.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5D0000000000000000000501 /* SwipDebugExample */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5D0000000000000000000701 /* Build configuration list for PBXNativeTarget "SwipDebugExample" */;
+			buildPhases = (
+				5D0000000000000000000401 /* Sources */,
+				5D0000000000000000000402 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5D0000000000000000000301 /* SwipDebugExample */,
+			);
+			name = SwipDebugExample;
+			packageProductDependencies = (
+				5D0000000000000000000B01 /* SwipDebugKit */,
+				5D0000000000000000000B02 /* IDevice */,
+			);
+			productName = SwipDebugExample;
+			productReference = 5D0000000000000000000101 /* SwipDebugExample.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5D0000000000000000000801 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = 5D0000000000000000000702 /* Build configuration list for PBXProject "SwipDebugExample" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5D0000000000000000000303;
+			packageReferences = (
+				5D0000000000000000000A01 /* XCLocalSwiftPackageReference ".." */,
+				5D0000000000000000000A02 /* XCLocalSwiftPackageReference "IDevice" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5D0000000000000000000304 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5D0000000000000000000501 /* SwipDebugExample */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5D0000000000000000000401 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5D0000000000000000000601 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		5D0000000000000000000602 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5D0000000000000000000603 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P8XK3KHB48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwipDebugExample/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "SwipDebug Example";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app finds SwipDebug on this device.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.nekohasekai.swipdebug.example;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5D0000000000000000000604 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P8XK3KHB48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwipDebugExample/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "SwipDebug Example";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app finds SwipDebug on this device.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.nekohasekai.swipdebug.example;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5D0000000000000000000701 /* Build configuration list for PBXNativeTarget "SwipDebugExample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D0000000000000000000603 /* Debug */,
+				5D0000000000000000000604 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5D0000000000000000000702 /* Build configuration list for PBXProject "SwipDebugExample" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D0000000000000000000601 /* Debug */,
+				5D0000000000000000000602 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5D0000000000000000000A01 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+		5D0000000000000000000A02 /* XCLocalSwiftPackageReference "IDevice" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = IDevice;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5D0000000000000000000B01 /* SwipDebugKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SwipDebugKit;
+		};
+		5D0000000000000000000B02 /* IDevice */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IDevice;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5D0000000000000000000801 /* Project object */;
+}
