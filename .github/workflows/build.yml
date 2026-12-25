@@ -1,0 +1,180 @@
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release the current nightly as a stable version
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
+  cancel-in-progress: ${{ !inputs.release }}
+
+permissions:
+  contents: read
+
+env:
+  SING_FFI: build/sing-ffi
+  SING_FFI_REVISION: aebf69fa744dee0b2009927530440283f8f1b7dc
+
+jobs:
+  calculate_version:
+    name: Calculate version
+    if: ${{ !inputs.release }}
+    runs-on: ubuntu-latest
+    outputs:
+      build_number: ${{ steps.outputs.outputs.build_number }}
+      version: ${{ steps.outputs.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          fetch-depth: 0
+      - name: Set outputs
+        id: outputs
+        run: |-
+          VERSION=$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \([0-9.]*\);$/\1/p' SwipDebug.xcodeproj/project.pbxproj | sort -V | tail -1)
+          STABLE=$(git tag -l '[0-9]*' | sort -V | tail -1)
+          if [ -n "$STABLE" ]; then
+            IFS=. read -r MAJOR MINOR PATCH <<< "$STABLE"
+            VERSION=$(printf '%s\n' "$VERSION" "$MAJOR.$MINOR.$((PATCH + 1))" | sort -V | tail -1)
+          fi
+          PREVIOUS=$(git tag -l --format='%(contents:subject)' nightly)
+          {
+            echo "version=$VERSION"
+            echo "build_number=$((PREVIOUS + 1))"
+          } | tee -a "$GITHUB_OUTPUT"
+  build_ios:
+    name: Build iOS
+    runs-on: blacksmith-6vcpu-macos-27
+    needs:
+      - calculate_version
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          fetch-depth: 1
+          submodules: true
+      - name: Select Xcode
+        run: .github/select_xcode.sh
+      - name: Cache library
+        id: library
+        uses: actions/cache@v4
+        with:
+          path: Frameworks/LibSwipDebug
+          key: libswipdebug-ios-arm64-${{ env.SING_FFI_REVISION }}-${{ hashFiles('ffi.json', 'go.mod', 'go.sum', 'libswipdebug/**', 'internal/**') }}
+      - name: Checkout sing-ffi
+        if: steps.library.outputs.cache-hit != 'true'
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          repository: SagerNet/sing-ffi
+          ref: ${{ env.SING_FFI_REVISION }}
+          path: ${{ env.SING_FFI }}
+          fetch-depth: 1
+      - name: Setup Go
+        if: steps.library.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |-
+            go.sum
+            ${{ env.SING_FFI }}/go.sum
+      - name: Build library
+        if: steps.library.outputs.cache-hit != 'true'
+        run: make lib
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ hashFiles('SwipDebug.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-
+      - name: Build package
+        run: make build_example
+        env:
+          XCODEBUILD_FLAGS: CODE_SIGNING_ALLOWED=NO
+      - name: Build app
+        run: make archive_ios_ipa
+        env:
+          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=${{ needs.calculate_version.outputs.version }} CURRENT_PROJECT_VERSION=${{ needs.calculate_version.outputs.build_number }}
+      - name: Package dSYMs
+        run: ditto -c -k --keepParent build/SwipDebug.xcarchive/dSYMs build/SwipDebug.dSYMs.zip
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwipDebug-IPA
+          path: |-
+            build/SwipDebug.ipa
+            build/SwipDebug.dSYMs.zip
+          if-no-files-found: error
+  publish_nightly:
+    name: Publish nightly
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    needs:
+      - calculate_version
+      - build_ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          fetch-depth: 0
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: SwipDebug-IPA
+          path: build
+      - name: Publish
+        run: |-
+          source .github/github.sh
+          STABLE=$(git tag -l '[0-9]*' | sort -V | tail -1)
+          NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}HEAD")
+          jq -n --arg version "$VERSION" --argjson build "$BUILD_NUMBER" '{version: $version, build: $build}' > build/metadata.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" tag -a -f nightly -m "$BUILD_NUMBER" "$GITHUB_SHA"
+          retry git push -f origin refs/tags/nightly
+          DRAFT=$(retry create_draft nightly-draft --prerelease --target "$GITHUB_SHA" --title "Nightly build" --notes "$NOTES" \
+            build/SwipDebug.ipa build/SwipDebug.dSYMs.zip build/metadata.json)
+          if PREVIOUS=$(retry gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq .url); then
+            retry delete "$PREVIOUS"
+          fi
+          retry gh api -X PATCH "$DRAFT" -f tag_name=nightly -F draft=false > /dev/null
+        env:
+          BUILD_NUMBER: ${{ needs.calculate_version.outputs.build_number }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.calculate_version.outputs.version }}
+  release:
+    name: Release
+    if: inputs.release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          fetch-depth: 0
+      - name: Release
+        run: |-
+          source .github/github.sh
+          retry gh release download nightly -D build --clobber
+          if [ "$(jq .build build/metadata.json)" != "$(git tag -l --format='%(contents:subject)' nightly)" ]; then
+            echo "nightly was updated during the release, run it again" >&2
+            exit 1
+          fi
+          VERSION=$(jq -r .version build/metadata.json)
+          STABLE=$(git tag -l '[0-9]*' | sort -V | tail -1)
+          NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}nightly")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach nightly
+          # SwiftPM clones the submodules of a package along with it.
+          git rm --quiet --cached .gitmodules SwipDebug/Resources/DeveloperDiskImage
+          git commit -m "release: $VERSION"
+          git push origin "HEAD:refs/tags/$VERSION"
+          retry gh release create "$VERSION" --verify-tag --title "$VERSION" --notes "$NOTES" \
+            build/SwipDebug.ipa build/SwipDebug.dSYMs.zip build/metadata.json
+        env:
+          GH_TOKEN: ${{ github.token }}

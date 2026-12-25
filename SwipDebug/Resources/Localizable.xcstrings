@@ -1,0 +1,228 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "About" : {
+
+    },
+    "Allow" : {
+
+    },
+    "Allow “%@” to use SwipDebug?" : {
+
+    },
+    "App" : {
+
+    },
+    "Apps" : {
+
+    },
+    "Apps you allow to use SwipDebug appear here." : {
+
+    },
+    "Background Security Improvements" : {
+
+    },
+    "Background Service" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Couldn’t Import the Pairing File" : {
+
+    },
+    "Couldn’t Read the Pairing Record" : {
+
+    },
+    "Couldn’t Revoke Access" : {
+
+    },
+    "Couldn’t Run in the Background" : {
+
+    },
+    "Couldn’t Start SwipDebug" : {
+
+    },
+    "Developer Mode" : {
+
+    },
+    "Developer Service" : {
+
+    },
+    "Doesn’t actually determine your location." : {
+
+    },
+    "Don’t Allow" : {
+
+    },
+    "Emergency SOS" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Face ID & Passcode" : {
+
+    },
+    "Get LocalDevVPN" : {
+
+    },
+    "Go to Settings › Privacy & Security › Developer Mode." : {
+
+    },
+    "History" : {
+
+    },
+    "How to Get This File" : {
+
+    },
+    "Import Pairing File…" : {
+
+    },
+    "Keep Running With" : {
+
+    },
+    "Language" : {
+
+    },
+    "Location Service" : {
+
+    },
+    "Loopback VPN" : {
+
+    },
+    "More Options…" : {
+
+    },
+    "No Apps" : {
+
+    },
+    "No Local Network Access" : {
+
+    },
+    "No Location Access" : {
+
+    },
+    "Not used yet" : {
+
+    },
+    "Now" : {
+
+    },
+    "OK" : {
+
+    },
+    "Open LocalDevVPN" : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Other Devices" : {
+
+    },
+    "Pair in Settings" : {
+
+    },
+    "Pair this device in SwipDebug first." : {
+
+    },
+    "Pair with This Device" : {
+
+    },
+    "Paired" : {
+
+    },
+    "Paired Devices" : {
+
+    },
+    "Pairing Failed" : {
+
+    },
+    "Privacy & Security" : {
+
+    },
+    "Privacy & Security › Developer Mode" : {
+
+    },
+    "Requires iOS 27.2." : {
+
+    },
+    "Restart Required" : {
+
+    },
+    "Revoke" : {
+
+    },
+    "Revoke Access" : {
+
+    },
+    "Revoke Access for “%@”?" : {
+
+    },
+    "Security" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Source Code" : {
+
+    },
+    "Stolen Device Protection" : {
+
+    },
+    "SwipDebug couldn’t keep waiting for Settings in the background." : {
+
+    },
+    "SwipDebug needs a loopback VPN to connect to developer services." : {
+
+    },
+    "SwipDebug needs to pair with this device to connect to its developer services." : {
+
+    },
+    "SwipDebug needs to pair with this device to connect to its developer services.\n\nOn devices running a version earlier than iOS 27, SwipDebug can’t provide self-service pairing, so you need a computer to get a pairing file." : {
+
+    },
+    "SwipDebug needs to stay running in the background so that other apps can use it." : {
+
+    },
+    "SwipDebug only stops working on cellular data, due to Apple’s restrictions on developer services." : {
+
+    },
+    "SwipDebug uses the local network to pair with this device and to let other apps find it." : {
+
+    },
+    "SwipDebug uses the location service only to stay running in the background." : {
+
+    },
+    "System Default" : {
+
+    },
+    "Tap to return to SwipDebug" : {
+
+    },
+    "Tap “%@”." : {
+
+    },
+    "The new language takes effect after you restart the app." : {
+
+    },
+    "Transparency Logs" : {
+
+    },
+    "Unsupported Network" : {
+
+    },
+    "Waiting for Settings" : {
+
+    },
+    "Wired Accessories" : {
+
+    }
+  },
+  "version" : "1.3"
+}

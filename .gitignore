@@ -1,0 +1,7 @@
+/.idea/
+/.build/
+/.swiftpm/
+/build/
+xcuserdata/
+.DS_Store
+/Frameworks/

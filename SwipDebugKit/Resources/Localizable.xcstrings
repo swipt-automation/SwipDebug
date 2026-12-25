@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "SwipDebug can’t verify this app." : {},
+    "SwipDebug didn’t give this app access." : {},
+    "SwipDebug isn’t installed." : {},
+    "SwipDebug isn’t running." : {},
+    "The connection to SwipDebug was lost." : {},
+    "This app isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network." : {},
+    "This app needs to be open to connect to SwipDebug." : {}
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,160 @@
+package swipdebug
+
+import (
+	"context"
+	"net"
+	"sync"
+	"time"
+
+	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/sagernet/sing/common/logger"
+	"github.com/swipt-automation/SwipDebug/internal/coredevice/tlspsk"
+	"github.com/swipt-automation/SwipDebug/internal/device"
+)
+
+const ServiceType = "_swipdebug._tcp"
+
+const (
+	keyLength         = 32
+	challengeLifetime = 30 * time.Second
+	requestTimeout    = 10 * time.Second
+	deviceTimeout     = 25 * time.Second
+)
+
+type App struct {
+	BundleID string
+	Name     string
+	Icon     []byte
+}
+
+type Options struct {
+	Connection   *device.Connection
+	AppBundleID  string
+	Grants       []Grant
+	Ask          func(ctx context.Context, app App, purpose string) (bool, error)
+	ShowBackdrop func(ctx context.Context, image []byte) error
+	SaveGrant    func(app App, grant Grant) error
+	Connected    func(id string, bundleID string)
+	ServiceUsed  func(id string, name string)
+	Disconnected func(id string)
+	ListenFailed func(err error)
+	Logger       logger.ContextLogger
+}
+
+type Server struct {
+	options Options
+	logger  logger.ContextLogger
+	ctx     context.Context
+	cancel  context.CancelFunc
+
+	// lockdownd runs at most five instances of house_arrest at a time
+	// (iOS 27.3 24C5037i).
+	containers chan struct{}
+	asking     chan struct{}
+
+	access     sync.Mutex
+	listener   net.Listener
+	challenges map[string]*challenge
+	grants     []Grant
+	sessions   map[*session]struct{}
+	openedBy   string
+}
+
+func New(options Options) *Server {
+	s := &Server{
+		options:    options,
+		logger:     options.Logger,
+		containers: make(chan struct{}, 1),
+		asking:     make(chan struct{}, 1),
+		challenges: make(map[string]*challenge),
+		grants:     options.Grants,
+		sessions:   make(map[*session]struct{}),
+	}
+	s.ctx, s.cancel = context.WithCancel(context.Background())
+	return s
+}
+
+func (s *Server) Listen() (port uint16, err error) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	s.access.Lock()
+	previous := s.listener
+	s.listener = listener
+	s.access.Unlock()
+	if previous != nil {
+		previous.Close()
+	}
+	go s.accept(listener)
+	return uint16(listener.Addr().(*net.TCPAddr).Port), nil
+}
+
+func (s *Server) Close() {
+	s.cancel()
+	s.access.Lock()
+	listener := s.listener
+	s.listener = nil
+	s.access.Unlock()
+	if listener != nil {
+		listener.Close()
+	}
+}
+
+func (s *Server) accept(listener net.Listener) {
+	for {
+		conn, err := listener.Accept()
+		if err == nil {
+			go s.serve(conn)
+			continue
+		}
+		listener.Close()
+		s.access.Lock()
+		failed := s.listener == listener
+		if failed {
+			s.listener = nil
+		}
+		s.access.Unlock()
+		if failed {
+			s.options.ListenFailed(err)
+		}
+		return
+	}
+}
+
+func (s *Server) serve(raw net.Conn) {
+	ctx, cancel := context.WithCancel(s.ctx)
+	defer cancel()
+	defer context.AfterFunc(ctx, func() { raw.Close() })()
+	defer raw.Close()
+	_ = raw.SetReadDeadline(time.Now().Add(requestTimeout))
+	conn := newClientConn(raw)
+	first, err := conn.reader.Peek(1)
+	if err != nil {
+		return
+	}
+	if first[0] == tlspsk.RecordHandshake {
+		err = s.serveSession(ctx, cancel, conn)
+	} else {
+		err = s.serveChallenge(ctx, conn)
+	}
+	if err != nil && !E.IsClosedOrCanceled(err) {
+		s.logger.Debug(E.Cause(err, "serve ", raw.RemoteAddr()))
+	}
+}
+
+func (s *Server) serveChallenge(ctx context.Context, conn *clientConn) error {
+	request, err := conn.readRequest()
+	if err != nil {
+		return err
+	}
+	if request.Method != "challenge" || request.BundleID == "" {
+		return conn.refuse(E.New("a plain connection takes only a challenge, with a bundle ID"))
+	}
+	result, err := s.challenge(ctx, request.BundleID)
+	if err != nil {
+		s.logger.Info(E.Cause(err, "challenge ", request.BundleID))
+		return conn.refuse(err)
+	}
+	return conn.succeed(result)
+}
