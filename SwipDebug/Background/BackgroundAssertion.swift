@@ -9,6 +9,7 @@ final class BackgroundAssertion {
     nonisolated private static let logger = Logger(category: "background")
 
     static let isSupported: Bool = {
+        guard !UnsandboxedPlatform.isActive else { return true }
         do {
             try Assertion { _ in }.invalidate()
             return true
@@ -39,15 +40,19 @@ final class BackgroundAssertion {
         observer = nil
         renewal?.invalidate()
         renewal = nil
-        assertion?.invalidate()
-        assertion = nil
+        if let assertion {
+            assertion.invalidate()
+            self.assertion = nil
+            UnsandboxedPlatform.removeMemoryLimit()
+        }
     }
 
     private func renew() {
         guard observer != nil else { return }
         renewal?.invalidate()
         renewal = nil
-        let delay: TimeInterval
+        if UnsandboxedPlatform.isActive, assertion != nil { return }
+        let delay: TimeInterval?
         do {
             let next = try Assertion { [weak self] id in
                 DispatchQueue.main.async { self?.invalidated(id) }
@@ -56,12 +61,14 @@ final class BackgroundAssertion {
             assertion = next
             // UAFAssetAccess expires 300 seconds after each assertion is created (RunningBoard 24C5037i,
             // LifecyclePolicy/DomainAttributes/com.apple.UnifiedAssetFramework.plist: StartPolicy Fixed, InvalidationDuration 300).
-            delay = 240
+            delay = UnsandboxedPlatform.isActive ? nil : 240
         } catch {
             Self.logger.error("Couldn't acquire the background assertion: \(error, privacy: .public)")
             onFailure?(error)
             delay = 15
         }
+        UnsandboxedPlatform.removeMemoryLimit()
+        guard let delay else { return }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.renew() }
         }
@@ -79,6 +86,13 @@ final class BackgroundAssertion {
 
     private final class Assertion {
         private typealias Invalidate = @convention(c) (AnyObject, Selector) -> Void
+
+        // com.apple.webkit/MediaPlayback grants unbounded background CPU, Jetsam band 100, Active base memory limit,
+        // background GPU access, and idle-sleep prevention without an expiration timer
+        // (RunningBoard 24C5037i, LifecyclePolicy/DomainAttributes/com.apple.webkit.plist).
+        static let attribute: (domain: String, name: String) =
+            UnsandboxedPlatform.isActive
+            ? ("com.apple.webkit", "MediaPlayback") : ("com.apple.UnifiedAssetFramework", "UAFAssetAccess")
 
         private static let framework = dlopen(
             "/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices",
@@ -124,7 +138,7 @@ final class BackgroundAssertion {
                     targetClass as AnyObject, targetSelector, getpid())?.takeUnretainedValue(),
                 let attribute = unsafeBitCast(attributeIMP, to: Attribute.self)(
                     attributeClass as AnyObject, attributeSelector,
-                    "com.apple.UnifiedAssetFramework" as NSString, "UAFAssetAccess" as NSString)?
+                    Self.attribute.domain as NSString, Self.attribute.name as NSString)?
                     .takeUnretainedValue(),
                 let allocated = unsafeBitCast(allocIMP, to: Allocate.self)(
                     assertionClass as AnyObject, allocSelector)?.takeUnretainedValue(),

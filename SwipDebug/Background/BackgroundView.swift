@@ -10,7 +10,7 @@ struct BackgroundView: View {
             } footer: {
                 Text("SwipDebug needs to stay running in the background so that other apps can use it.")
             }
-            if settings.isEnabled {
+            if settings.isEnabled, !UnsandboxedPlatform.isActive {
                 Section("Keep Running With") {
                     Picker("Keep Running With", selection: $settings.mode) {
                         option("Developer Service", description: "Requires iOS 27.2.")
