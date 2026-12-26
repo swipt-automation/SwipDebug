@@ -15,8 +15,8 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "scroll.svg",
-          "name": "scroll"
+          "image-name": "thread.svg",
+          "name": "thread"
         }
       ],
       "lighting": "individual",

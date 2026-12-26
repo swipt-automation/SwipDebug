@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="SwipDebug/Resources/AppIcon.icon/Assets/scroll.svg" alt="" width="160">
+  <img src="SwipDebug/Resources/AppIcon.icon/Assets/thread.svg" alt="" width="160">
 </p>
 
 <h1 align="center">SwipDebug</h1>
