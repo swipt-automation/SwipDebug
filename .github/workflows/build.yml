@@ -152,7 +152,7 @@ jobs:
           if-no-files-found: error
   publish_nightly:
     name: Publish nightly
-    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && (needs.build_ios.result == 'success' || needs.build_sdk.result == 'success')
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -182,6 +182,9 @@ jobs:
       - name: Publish
         run: |-
           source .github/github.sh
+          if [ "$APP_CHANGED" = false ] && [ "$(git rev-parse 'nightly^')" = "$GITHUB_SHA" ]; then
+            exit 0
+          fi
           STABLE=$(stable_tag)
           NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}HEAD")
           git config user.name "github-actions[bot]"
