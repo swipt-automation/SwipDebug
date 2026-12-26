@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release:
+    name: Draft release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+        with:
+          fetch-depth: 0
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Create draft release
+        run: |-
+          source .github/github.sh
+          retry gh release download nightly -D build --clobber \
+            -p SwipDebug.ipa -p SwipDebug.tipa -p SwipDebug-iphoneos-arm64.deb -p SwipDebug-iphoneos-arm64e.deb \
+            -p SwipDebug-iOS.dSYMs.zip -p metadata.json -p icon.png
+          if [ "$(jq .build build/metadata.json)" != "$(git tag -l --format='%(contents:subject)' nightly)" ]; then
+            echo "nightly was updated during the release, run it again" >&2
+            exit 1
+          fi
+          VERSION=$(jq -r .version build/metadata.json)
+          DRAFT=$(retry drafts "$VERSION")
+          if git show-ref --verify --quiet "refs/tags/$VERSION" || [ -n "$DRAFT" ]; then
+            echo "A tag or release draft for $VERSION already exists" >&2
+            exit 1
+          fi
+          STABLE=$(stable_tag)
+          if [ -n "$STABLE" ]; then
+            NOTES=$(git log --format='* %s' "$STABLE..nightly^")
+          else
+            NOTES="Initial release"
+          fi
+          git checkout --detach 'nightly^{commit}'
+          go run ./internal/cmd/ci restamp_debs
+          go run ./internal/cmd/ci metadata
+          retry gh release create "$VERSION" --draft --target "$(git rev-parse HEAD)" --title "$VERSION" --notes "$NOTES" \
+            build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
+            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png
+        env:
+          GH_TOKEN: ${{ github.token }}

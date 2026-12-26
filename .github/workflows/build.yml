@@ -2,15 +2,10 @@ name: Build
 
 on:
   workflow_dispatch:
-    inputs:
-      release:
-        description: Release the current nightly as a stable version
-        type: boolean
-        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
-  cancel-in-progress: ${{ !inputs.release }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,7 +17,6 @@ env:
 jobs:
   calculate_version:
     name: Calculate version
-    if: ${{ !inputs.release }}
     runs-on: ubuntu-latest
     outputs:
       app_changed: ${{ steps.outputs.outputs.app_changed }}
@@ -158,7 +152,7 @@ jobs:
           if-no-files-found: error
   publish_nightly:
     name: Publish nightly
-    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && (needs.build_ios.result == 'success' || needs.build_sdk.result == 'success')
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -188,6 +182,9 @@ jobs:
       - name: Publish
         run: |-
           source .github/github.sh
+          if [ "$APP_CHANGED" = false ] && [ "$(git rev-parse 'nightly^')" = "$GITHUB_SHA" ]; then
+            exit 0
+          fi
           STABLE=$(stable_tag)
           NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}HEAD")
           git config user.name "github-actions[bot]"
@@ -217,50 +214,12 @@ jobs:
           APP_CHANGED: ${{ needs.calculate_version.outputs.app_changed }}
           BUILD_NUMBER: ${{ needs.calculate_version.outputs.build_number }}
           GH_TOKEN: ${{ github.token }}
-  release:
-    name: Release
-    if: inputs.release && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
-        with:
-          fetch-depth: 0
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: Release
-        run: |-
-          source .github/github.sh
-          retry gh release download nightly -D build --clobber \
-            -p SwipDebug.ipa -p SwipDebug.tipa -p SwipDebug-iphoneos-arm64.deb -p SwipDebug-iphoneos-arm64e.deb \
-            -p SwipDebug-iOS.dSYMs.zip -p metadata.json -p icon.png
-          if [ "$(jq .build build/metadata.json)" != "$(git tag -l --format='%(contents:subject)' nightly)" ]; then
-            echo "nightly was updated during the release, run it again" >&2
-            exit 1
-          fi
-          VERSION=$(jq -r .version build/metadata.json)
-          STABLE=$(stable_tag)
-          NOTES=$(git log --format='* %s' "${STABLE:+$STABLE..}nightly^")
-          git checkout --detach 'nightly^{commit}'
-          go run ./internal/cmd/ci restamp_debs
-          go run ./internal/cmd/ci metadata
-          retry git push origin "HEAD:refs/tags/$VERSION"
-          retry gh release create "$VERSION" --verify-tag --title "$VERSION" --notes "$NOTES" \
-            build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png
-        env:
-          GH_TOKEN: ${{ github.token }}
   update_packages:
     name: Update packages
-    if: github.ref == 'refs/heads/main' && !cancelled() && ((needs.publish_nightly.result == 'success' && needs.calculate_version.outputs.app_changed == 'true') || needs.release.result == 'success')
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.publish_nightly.result == 'success' && needs.calculate_version.outputs.app_changed == 'true'
     needs:
       - calculate_version
       - publish_nightly
-      - release
     uses: ./.github/workflows/update-packages.yml
     secrets:
       PACKAGES_DEPLOY_KEY: ${{ secrets.PACKAGES_DEPLOY_KEY }}
