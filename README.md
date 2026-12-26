@@ -10,9 +10,11 @@ SwipDebug is a more universal, more developer- and user-friendly StikDebug, just
 
 ## Features
 
-- Raw CoreDevice connection, use any API
-- Interactive authorization prompt
-- Background use, no app switching
+- Raw CoreDevice connection, use any API.
+- You no longer need to manage pairing yourself.
+- SwipDebug manages and updates the DDI.
+- Interactive authorization design, no app switching, no API URLs or tokens.
+- Some services (such as `axauditd`) cannot be used concurrently or by multiple apps at the same time. SwipDebug solves this problem with a multiplexer.
 
 ## Requirements
 
