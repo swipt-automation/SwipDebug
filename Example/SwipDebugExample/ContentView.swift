@@ -1,80 +1,97 @@
+import SwipDebugKit
 import SwiftUI
 
 struct ContentView: View {
-    @State private var devices: [Device] = []
-    @State private var isConnecting = false
-    @State private var failure: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var availability: SwipDebug.Availability?
+    @State private var processes: [SwipDebug.Process]?
+    @State private var isChecking = true
+    @State private var isLoading = false
+    @State private var failure: (title: String, message: String)?
 
     var body: some View {
         NavigationStack {
-            List(devices) { device in
-                Section {
-                    NavigationLink("Processes") { ProcessesView(device: device) }
-                    Button("Disconnect", role: .destructive) {
-                        devices.removeAll { $0.id == device.id }
-                        Task { await device.disconnect() }
+            Group {
+                if let processes {
+                    List(processes) { process in
+                        LabeledContent(process.executable, value: process.pid, format: .number.grouping(.never))
+                    }
+                    .refreshable { await loadProcesses() }
+                } else if isChecking || isLoading {
+                    ProgressView()
+                } else {
+                    switch availability {
+                    case .notInstalled:
+                        Link("Get SwipDebug", destination: URL(string: "https://github.com/swipt-automation/SwipDebug#installation")!)
+                    case .installed:
+                        Button("Open SwipDebug") { Task { await openSwipDebug() } }
+                    case .unavailable(let reason):
+                        VStack(spacing: 12) {
+                            Text(reason)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                            Button("Open SwipDebug") { Task { await openSwipDebug() } }
+                        }
+                        .padding()
+                    case .running:
+                        Button("List Processes") { Task { await loadProcesses() } }
+                    case nil:
+                        Button("Retry") { Task { await refreshAvailability() } }
                     }
                 }
             }
-            .navigationTitle("Tunnels")
-            .toolbar {
-                if isConnecting {
-                    ProgressView()
-                } else {
-                    Button("Connect") { Task { await connect() } }
-                }
+            .navigationTitle("Processes")
+            .task(id: scenePhase) {
+                if scenePhase == .active, !isLoading { await refreshAvailability() }
             }
-            .failureAlert("Couldn’t Connect", $failure)
+            .alert(
+                failure?.title ?? "",
+                isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+            ) {
+                Button("OK") { failure = nil }
+            } message: {
+                Text(failure?.message ?? "")
+            }
         }
     }
 
-    private func connect() async {
-        isConnecting = true
-        defer { isConnecting = false }
-        let device = Device()
+    private func refreshAvailability() async {
+        isChecking = true
+        defer { isChecking = false }
         do {
-            try await device.connect()
-            devices.append(device)
+            availability = try await SwipDebug.availability()
+            if availability != .running { processes = nil }
+        } catch is CancellationError {
         } catch {
-            await device.disconnect()
-            failure = error.localizedDescription
+            availability = nil
+            processes = nil
+            failure = ("Couldn’t Connect to SwipDebug", error.localizedDescription)
         }
     }
-}
 
-private struct ProcessesView: View {
-    let device: Device
-    @State private var processes: [Device.Process]?
-    @State private var failure: String?
-
-    var body: some View {
-        List(processes ?? []) { process in
-            LabeledContent(process.executable, value: process.id, format: .number.grouping(.never))
+    private func openSwipDebug() async {
+        do {
+            try await SwipDebug.open()
+        } catch SwipDebugError.canceled {
+        } catch {
+            failure = ("Couldn’t Open SwipDebug", error.localizedDescription)
+            await refreshAvailability()
         }
-        .overlay {
+    }
+
+    private func loadProcesses() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
             if processes == nil {
-                ProgressView()
+                try await SwipDebug.requestAuthorization(purpose: "Show the processes running on this device.")
             }
-        }
-        .navigationTitle("Processes")
-        .task {
-            do {
-                processes = try await device.processes()
-            } catch {
-                processes = []
-                failure = error.localizedDescription
-            }
-        }
-        .failureAlert("Couldn’t List Processes", $failure)
-    }
-}
-
-extension View {
-    fileprivate func failureAlert(_ title: LocalizedStringKey, _ failure: Binding<String?>) -> some View {
-        alert(title, isPresented: .constant(failure.wrappedValue != nil)) {
-            Button("OK") { failure.wrappedValue = nil }
-        } message: {
-            Text(failure.wrappedValue ?? "")
+            processes = try await SwipDebug.processes()
+        } catch is CancellationError {
+        } catch SwipDebugError.canceled {
+        } catch {
+            failure = ("Couldn’t List Processes", error.localizedDescription)
+            await refreshAvailability()
         }
     }
 }

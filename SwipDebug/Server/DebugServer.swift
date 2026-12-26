@@ -1,65 +1,72 @@
 import Foundation
 import LibSwipDebug
-import Observation
 import SwiftUI
 import dnssd
 import os
 
-@Observable
 final class DebugServer {
     static let shared = DebugServer()
 
     nonisolated private static let logger = Logger(category: "server")
+    private static let minListenRetryDelay: TimeInterval = 1
+    private static let maxListenRetryDelay: TimeInterval = 16
+    private static let maxListenRetries = 5
+    private static let stableListenerDuration: Duration = .seconds(10)
 
     let device: DeviceConnection
-    private var service: BonjourService?
-    private var isServing = false
 
-    @ObservationIgnored private let server: Server
-    @ObservationIgnored private let advertiser = BonjourAdvertiser(interface: kDNSServiceInterfaceIndexLocalOnly)
-    @ObservationIgnored private let background = BackgroundService()
-    @ObservationIgnored private var advertisedPort: UInt16?
-    @ObservationIgnored private var isDenialReported = false
-    @ObservationIgnored private var isActive = false
+    private let server: Server
+    private let advertiser = BonjourAdvertiser(interface: kDNSServiceInterfaceIndexLocalOnly)
+    private let background = BackgroundService()
+    private var service: BonjourService?
+    private var advertisedPort: UInt16?
+    private var listenRetryTask: Task<Void, Never>?
+    private var listenRetryDelay = DebugServer.minListenRetryDelay
+    private var listenFailures = 0
+    private var listenedAt: ContinuousClock.Instant?
+    private var isActive = false
 
     private init() {
         setLogHandler(ServerLog(), LogLevelDebug)
         let options = ServerOptions(
             diskImageDirectory: Bundle.main.url(forResource: "DeveloperDiskImage", withExtension: nil)!.path,
             appBundleID: Bundle.main.bundleIdentifier!,
-            grants: AppStore.shared.apps.map { Grant(bundleID: $0.app.bundleID, allowed: $0.app.isAllowed, identity: $0.app.identity, key: $0.app.key) })
+            grants: AppStore.shared.apps.map { Grant(bundleID: $0.app.bundleID, allowed: $0.app.isAllowed) })
         server = newServer(options, ServerEvents())!
         device = DeviceConnection(server)
-        advertiser.onDenied = { [weak self] in
-            guard let self, !isDenialReported else { return }
-            isDenialReported = true
+        advertiser.onDenied = {
             ErrorAlert.shared.report(.localNetworkDenied)
         }
     }
 
     func start() {
-        device.start()
+        PairingStore.shared.onChange = { [weak self] record in
+            self?.device.pairingRecordChanged(record)
+        }
+        device.onChange = { [weak self] in
+            self?.sync()
+        }
+        device.start(pairingRecord: PairingStore.shared.record)
+        sync()
         listen()
-        observePairing()
-        observeServing()
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
+        let wasActive = isActive
         isActive = phase == .active
-        device.isProbing = isActive
-        updateServing()
+        device.isActive = isActive
         switch phase {
-        case .active: server.setScenePhase(SceneActive)
-        case .inactive: server.setScenePhase(SceneInactive)
-        default: server.setScenePhase(SceneBackground)
+        case .active:
+            server.setScenePhase(SceneActive)
+            if !wasActive, service == nil {
+                retryListen()
+            }
+        case .inactive:
+            server.setScenePhase(SceneInactive)
+        default:
+            server.setScenePhase(SceneBackground)
         }
-    }
-
-    func open(_ url: URL) {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        if let bundleID = query?.first(where: { $0.name == "app" })?.value {
-            server.openedBy(bundleID)
-        }
+        sync()
     }
 
     func setAllowed(_ app: AuthorizedApp, _ isAllowed: Bool) {
@@ -80,55 +87,80 @@ final class DebugServer {
         }
     }
 
-    func listenAgain(after message: String) {
+    func listenFailed(after message: String) {
         Self.logger.notice("Listen again: \(message, privacy: .public)")
+        service = nil
+        syncAdvertising(isAvailable: device.unavailableReason == nil)
+        guard isActive || (PairingStore.shared.isPaired && BackgroundSettings.shared.isEnabled) else { return }
+        if let listenedAt, ContinuousClock.now - listenedAt >= Self.stableListenerDuration {
+            listenFailures = 0
+            listenRetryDelay = Self.minListenRetryDelay
+        }
+        listenedAt = nil
+        listenFailures += 1
+        if listenFailures > Self.maxListenRetries {
+            ErrorAlert.shared.report(String(localized: "Couldn’t Start SwipDebug"), error: MessageError(message)) { [weak self] in
+                self?.retryListen()
+            }
+            return
+        }
+        let delay = listenRetryDelay
+        listenRetryDelay = min(delay * 2, Self.maxListenRetryDelay)
+        listenRetryTask?.cancel()
+        listenRetryTask = Task {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            listenRetryTask = nil
+            listen()
+        }
+    }
+
+    private func retryListen() {
+        listenRetryTask?.cancel()
+        listenRetryTask = nil
+        listenFailures = 0
+        listenRetryDelay = Self.minListenRetryDelay
         listen()
     }
 
     private func listen() {
+        listenRetryTask?.cancel()
+        listenRetryTask = nil
         do {
             service = try server.listen()
+            listenedAt = .now
+            syncAdvertising(isAvailable: device.unavailableReason == nil)
         } catch {
             service = nil
-            ErrorAlert.shared.report(String(localized: "Couldn’t Start SwipDebug"), error: error)
+            listenedAt = nil
+            syncAdvertising(isAvailable: false)
+            ErrorAlert.shared.report(String(localized: "Couldn’t Start SwipDebug"), error: error) { [weak self] in
+                self?.retryListen()
+            }
         }
     }
 
-    private func observePairing() {
-        withObservationTracking {
-            _ = PairingStore.shared.isPaired
-        } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.observePairing() }
-        }
-        updateServing()
+    private func sync() {
+        let isPaired = PairingStore.shared.isPaired
+        let reason = device.unavailableReason
+        server.setUnavailable(reason ?? "")
+        background.isNeeded = isPaired
+        device.isServing = isPaired
+        syncAdvertising(isAvailable: reason == nil)
     }
 
-    private func updateServing() {
-        if !PairingStore.shared.isPaired {
-            isServing = false
-        } else if isActive {
-            isServing = true
-        }
-    }
-
-    private func observeServing() {
-        let (isServing, service) = withObservationTracking {
-            (self.isServing, self.isServing && device.isAvailable ? self.service : nil)
-        } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.observeServing() }
-        }
-        background.isNeeded = isServing
-        device.isServing = isServing
-        advertise(service)
-    }
-
-    private func advertise(_ service: BonjourService?) {
-        guard service?.port != advertisedPort else { return }
-        advertisedPort = service?.port
-        if let service {
-            advertiser.start(service)
-        } else {
+    private func syncAdvertising(isAvailable: Bool) {
+        guard let service else {
+            advertisedPort = nil
             advertiser.stop()
+            return
+        }
+        let txt = isAvailable ? Data() : unavailableTXTRecord()
+        if advertisedPort != service.port {
+            advertisedPort = service.port
+            advertiser.start(BonjourService(type: service.type, name: service.name, port: service.port, txtRecord: txt))
+        } else {
+            advertiser.updateTXTRecord(txt)
         }
     }
 }

@@ -16,12 +16,7 @@ import (
 	"github.com/swipt-automation/libcoredevice/springboard"
 )
 
-const (
-	promptDismissal = 500 * time.Millisecond
-	sceneTransition = 2 * time.Second
-	captureAttempts = 5
-	captureRetry    = 200 * time.Millisecond
-)
+const sceneTransition = 2 * time.Second
 
 var errLeft = &requestError{codeCanceled, E.New("the person left the prompt")}
 
@@ -31,55 +26,46 @@ type shownPrompt struct {
 	covered bool
 }
 
-func (s *Server) ask(ctx context.Context, bundleID, purpose string) (app App, err error) {
+func (s *Server) ask(ctx context.Context, bundleID, purpose string) error {
 	select {
 	case s.asking <- struct{}{}:
 	case <-ctx.Done():
-		return App{}, ctx.Err()
+		return ctx.Err()
 	}
-	allowed, answered := s.answer(bundleID)
-	if answered {
-		<-s.asking
-		return s.answeredBefore(ctx, bundleID, allowed)
+	defer func() { <-s.asking }()
+	if _, answered := s.answer(bundleID); answered {
+		return nil
 	}
 	defer s.options.Connection.Hold()()
 	shown, err := s.comeForward(ctx, bundleID)
 	if err != nil {
-		<-s.asking
-		return App{}, err
+		return err
 	}
-	allowed, err = s.prompt(ctx, shown.app, purpose)
-	goBack := !errors.Is(err, errLeft) && (shown.brought || err == nil && s.takeOpener(bundleID))
-	go func() {
-		defer func() { <-s.asking }()
-		if goBack {
-			time.Sleep(promptDismissal)
-			phase, _ := s.currentScenePhase()
-			if phase != SceneBackground {
-				s.returnTo(bundleID, !shown.covered)
-			}
-		}
-		if shown.covered {
-			s.uncover()
-		}
-	}()
-	if err != nil {
-		return App{}, err
+	allowed, err := s.prompt(ctx, shown.app, purpose)
+	if err == nil {
+		err = s.saveGrant(shown.app, allowed)
 	}
-	if !allowed {
-		err = s.saveGrant(shown.app, Grant{BundleID: bundleID})
-		if err != nil {
-			s.logger.Error(err)
+	if shown.brought && !errors.Is(err, errLeft) {
+		phase, _ := s.currentScenePhase()
+		if phase != SceneBackground && s.returnTo(bundleID, !shown.covered) {
+			left, done := context.WithTimeout(s.ctx, sceneTransition)
+			s.awaitScenePhase(left, func(phase ScenePhase) bool { return phase == SceneBackground })
+			done()
 		}
-		return App{}, &requestError{codeDenied, E.New("the person denied ", shown.app.Name)}
 	}
-	return shown.app, nil
+	if shown.covered {
+		s.uncover()
+	}
+	return err
 }
 
 func (s *Server) prompt(ctx context.Context, app App, purpose string) (allowed bool, err error) {
 	arrival, arrived := context.WithTimeout(ctx, sceneTransition)
 	defer arrived()
 	if !s.awaitScenePhase(arrival, func(phase ScenePhase) bool { return phase != SceneBackground }) {
+		if ctx.Err() != nil {
+			return false, context.Cause(ctx)
+		}
 		return false, errLeft
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
@@ -93,18 +79,6 @@ func (s *Server) prompt(ctx context.Context, app App, purpose string) (allowed b
 	if err != nil && ctx.Err() != nil {
 		return false, context.Cause(ctx)
 	}
-	return
-}
-
-func (s *Server) answeredBefore(ctx context.Context, bundleID string, allowed bool) (app App, err error) {
-	s.returnToOpener(bundleID)
-	if !allowed {
-		return App{}, &requestError{codeDenied, E.New("access is off for ", bundleID)}
-	}
-	err = s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
-		app = s.describe(ctx, device, bundleID)
-		return nil
-	})
 	return
 }
 
@@ -144,7 +118,6 @@ func requireInFront(ctx context.Context, device *coredevice.Device, bundleID str
 	return nil
 }
 
-// replace puts the app in front in place of bundleID.
 func (s *Server) replace(ctx context.Context, device *coredevice.Device, bundleID string) (covered bool, err error) {
 	var group task.Group
 	group.FastFail()
@@ -203,13 +176,10 @@ func (s *Server) SetScenePhase(phase ScenePhase) {
 	s.scenePhase = phase
 	close(s.scenePhaseChanged)
 	s.scenePhaseChanged = make(chan struct{})
-	if phase == SceneBackground {
-		s.openedBy = ""
-	}
 }
 
 func (s *Server) cover(ctx context.Context, device *coredevice.Device) bool {
-	picture, err := capture(ctx, device)
+	picture, err := screencapture.CapturePNG(ctx, device)
 	if err == nil {
 		err = s.options.ShowBackdrop(ctx, picture)
 	}
@@ -236,39 +206,12 @@ func (s *Server) uncover() {
 	}
 }
 
-// dtscreencaptured rejects a request while it takes another screenshot
-// (DDI 27B52 dtscreencaptured 0x10000ee80, 0x10000f048).
-func capture(ctx context.Context, device *coredevice.Device) ([]byte, error) {
-	for attempt := 1; ; attempt++ {
-		picture, err := screencapture.CapturePNG(ctx, device)
-		_, rejected := errors.AsType[*coredevice.FeatureError](err)
-		if !rejected || attempt == captureAttempts {
-			return picture, err
-		}
-		select {
-		case <-time.After(captureRetry):
-		case <-ctx.Done():
-			return nil, err
-		}
-	}
-}
-
 func (s *Server) describe(ctx context.Context, device *coredevice.Device, bundleID string) App {
-	app := App{BundleID: bundleID}
-	var group task.Group
-	group.Append0(func(ctx context.Context) error {
-		app.Name = s.nameOf(ctx, device, bundleID)
-		return nil
-	})
-	group.Append0(func(ctx context.Context) (err error) {
-		app.Icon, err = springboard.IconPNG(ctx, device, bundleID)
-		return
-	})
-	err := group.Run(ctx)
+	icon, err := springboard.IconPNG(ctx, device, bundleID)
 	if err != nil {
 		s.logger.Warn(err)
 	}
-	return app
+	return App{BundleID: bundleID, Name: s.nameOf(ctx, device, bundleID), Icon: icon}
 }
 
 func (s *Server) nameOf(ctx context.Context, device *coredevice.Device, bundleID string) string {
@@ -290,7 +233,7 @@ func (s *Server) nameOf(ctx context.Context, device *coredevice.Device, bundleID
 	return name
 }
 
-func (s *Server) returnTo(bundleID string, animated bool) {
+func (s *Server) returnTo(bundleID string, animated bool) bool {
 	ctx, cancel := context.WithTimeout(s.ctx, deviceTimeout)
 	defer cancel()
 	err := s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
@@ -298,37 +241,7 @@ func (s *Server) returnTo(bundleID string, animated bool) {
 	})
 	if err != nil {
 		s.logger.Warn(E.Cause(err, "return to ", bundleID))
-	}
-}
-
-func (s *Server) OpenedBy(bundleID string) {
-	s.access.Lock()
-	connected := false
-	for peer := range s.sessions {
-		connected = connected || peer.streaming && peer.bundleID == bundleID
-	}
-	s.openedBy = bundleID
-	if connected {
-		s.openedBy = ""
-	}
-	s.access.Unlock()
-	if connected {
-		go s.returnTo(bundleID, true)
-	}
-}
-
-func (s *Server) returnToOpener(bundleID string) {
-	if s.takeOpener(bundleID) {
-		go s.returnTo(bundleID, true)
-	}
-}
-
-func (s *Server) takeOpener(bundleID string) bool {
-	s.access.Lock()
-	defer s.access.Unlock()
-	if s.openedBy != bundleID {
 		return false
 	}
-	s.openedBy = ""
 	return true
 }

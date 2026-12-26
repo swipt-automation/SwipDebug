@@ -2,6 +2,7 @@ package swipdebug
 
 import (
 	"context"
+	"io"
 	"net"
 	"sync"
 	"time"
@@ -13,6 +14,8 @@ import (
 )
 
 const ServiceType = "_swipdebug._tcp"
+
+var UnavailableTXTRecord = []byte("\x0bavailable=0")
 
 const (
 	keyLength         = 32
@@ -42,9 +45,7 @@ type Options struct {
 	Ask          func(ctx context.Context, app App, purpose string) (bool, error)
 	ShowBackdrop func(ctx context.Context, image []byte) error
 	SaveGrant    func(app App, grant Grant) error
-	Connected    func(id string, bundleID string)
-	ServiceUsed  func(id string, name string)
-	Disconnected func(id string)
+	ServiceUsed  func(id string, bundleID string, name string)
 	ListenFailed func(err error)
 	Logger       logger.ContextLogger
 }
@@ -55,33 +56,33 @@ type Server struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 
-	// lockdownd runs at most five instances of house_arrest at a time
-	// (iOS 27.3 24C5037i).
-	containers chan struct{}
-	asking     chan struct{}
+	asking chan struct{}
 
 	access            sync.Mutex
 	listener          net.Listener
 	challenges        map[string]*challenge
 	streams           map[string]*stream
-	grants            []Grant
+	grants            map[string]bool
+	sessionKeys       map[string]sessionKey
 	sessions          map[*session]struct{}
 	scenePhase        ScenePhase
 	scenePhaseChanged chan struct{}
-	openedBy          string
 }
 
 func New(options Options) *Server {
 	s := &Server{
 		options:           options,
 		logger:            options.Logger,
-		containers:        make(chan struct{}, 1),
 		asking:            make(chan struct{}, 1),
 		challenges:        make(map[string]*challenge),
 		streams:           make(map[string]*stream),
-		grants:            options.Grants,
+		grants:            make(map[string]bool, len(options.Grants)),
+		sessionKeys:       make(map[string]sessionKey),
 		sessions:          make(map[*session]struct{}),
 		scenePhaseChanged: make(chan struct{}),
+	}
+	for _, grant := range options.Grants {
+		s.grants[grant.BundleID] = grant.Allowed
 	}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	return s
@@ -141,15 +142,16 @@ func (s *Server) serve(raw net.Conn) {
 	defer context.AfterFunc(ctx, func() { raw.Close() })()
 	defer raw.Close()
 	_ = raw.SetReadDeadline(time.Now().Add(requestTimeout))
-	conn := newClientConn(raw)
-	first, err := conn.reader.Peek(1)
-	if err != nil {
+	var first [1]byte
+	if _, err := io.ReadFull(raw, first[:]); err != nil {
 		return
 	}
+	peek := &peekConn{Conn: raw, first: first[0], unread: true}
+	var err error
 	if first[0] == tlspsk.RecordHandshake {
-		err = s.serveSession(ctx, cancel, conn)
+		err = s.serveSession(ctx, cancel, peek)
 	} else {
-		err = s.servePlain(ctx, cancel, conn)
+		err = s.servePlain(ctx, cancel, newClientConn(peek))
 	}
 	if err != nil && !E.IsClosedOrCanceled(err) {
 		s.logger.Debug(E.Cause(err, "serve ", raw.RemoteAddr()))
@@ -162,6 +164,8 @@ func (s *Server) servePlain(ctx context.Context, cancel context.CancelFunc, conn
 		return err
 	}
 	switch request.Method {
+	case "status":
+		return conn.succeed(statusResult{Reason: s.options.Connection.UnavailableReason()})
 	case "challenge":
 		result, err := s.challenge(ctx, request.BundleID)
 		if err != nil {
@@ -169,12 +173,9 @@ func (s *Server) servePlain(ctx context.Context, cancel context.CancelFunc, conn
 			return conn.refuse(err)
 		}
 		return conn.succeed(result)
-	case "return":
-		s.returnToOpener(request.BundleID)
-		return conn.succeed(struct{}{})
 	case "claim":
 		_ = conn.SetReadDeadline(time.Time{})
-		return s.serveStream(ctx, cancel, conn.Conn, request.Ticket)
+		return s.serveStream(ctx, cancel, conn.unwrap(), request.Ticket)
 	}
 	return conn.refuse(E.New("unexpected method ", request.Method))
 }

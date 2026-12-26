@@ -21,7 +21,7 @@ struct SetupPage<Content: View, Actions: View>: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
+        let scroll = GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 24) {
                     Image(systemName: icon)
@@ -41,13 +41,17 @@ struct SetupPage<Content: View, Actions: View>: View {
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
         }
-        .bottomBarCompat {
-            VStack(spacing: 8) {
-                actions
+        if Actions.self == EmptyView.self {
+            scroll
+        } else {
+            scroll.bottomBarCompat {
+                VStack(spacing: 8) {
+                    actions
+                }
+                .frame(maxWidth: Self.actionsWidth)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 8)
             }
-            .frame(maxWidth: Self.actionsWidth)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 8)
         }
     }
 }

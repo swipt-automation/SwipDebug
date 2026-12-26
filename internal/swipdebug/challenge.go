@@ -30,11 +30,6 @@ type containerFile struct {
 }
 
 func (s *Server) challenge(ctx context.Context, bundleID string) (*challengeResult, error) {
-	allowed, answered := s.answer(bundleID)
-	if answered && !allowed {
-		s.returnToOpener(bundleID)
-		return nil, &requestError{codeDenied, E.New("access is off for ", bundleID)}
-	}
 	ctx, cancel := context.WithTimeout(ctx, deviceTimeout)
 	defer cancel()
 	identity := strings.ToUpper(uuid.NewString())
@@ -101,12 +96,6 @@ func (s *Server) removeKey(taken *challenge) {
 }
 
 func (s *Server) useContainer(ctx context.Context, bundleID string, file containerFile, use func(ctx context.Context, files *afc.Client) error) error {
-	select {
-	case s.containers <- struct{}{}:
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-	defer func() { <-s.containers }()
 	return s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
 		return file.open(ctx, device, bundleID, func(files *afc.Client) error { return use(ctx, files) })
 	})

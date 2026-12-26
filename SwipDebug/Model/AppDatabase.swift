@@ -47,6 +47,19 @@ nonisolated enum AppDatabase {
         migrator.registerMigration("0.1.0-isAllowed") {
             try $0.alter(table: "apps") { $0.add(column: "isAllowed", .boolean).notNull().defaults(to: true) }
         }
+        migrator.registerMigration("0.1.0-removeCredentials") {
+            try $0.alter(table: "apps") { t in
+                t.drop(column: "identity")
+                t.drop(column: "key")
+            }
+        }
+        migrator.registerMigration("0.1.0-removeConnectionState") { db in
+            try db.execute(sql: "DELETE FROM connections WHERE services = '[]'")
+            try db.alter(table: "connections") { t in
+                t.drop(column: "endedAt")
+                t.drop(column: "isOpen")
+            }
+        }
         return migrator
     }()
 

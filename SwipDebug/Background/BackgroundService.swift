@@ -1,17 +1,9 @@
 import Foundation
-import Observation
-import UserNotifications
-import os
 
 final class BackgroundService {
-    nonisolated private static let logger = Logger(category: "background")
-
     var isNeeded = false {
         didSet {
             guard isNeeded != oldValue else { return }
-            if isNeeded {
-                requestNotificationAuthorization()
-            }
             update()
         }
     }
@@ -30,30 +22,16 @@ final class BackgroundService {
                     permissionDenied: String(localized: "No Location Access"),
                     reason: String(localized: "SwipDebug uses the location service only to stay running in the background.")))
         }
-        observeSettings()
-    }
-
-    private func requestNotificationAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
-            if let error {
-                Self.logger.error("Request notification authorization: \(error, privacy: .public)")
-            }
-        }
-    }
-
-    private func observeSettings() {
-        withObservationTracking {
-            _ = (settings.isEnabled, settings.mode)
-        } onChange: { [weak self] in
-            DispatchQueue.main.async {
-                self?.observeSettings()
-                self?.update()
-            }
+        settings.onChange = { [weak self] in
+            self?.update()
         }
     }
 
     private func update() {
         let mode = isNeeded && settings.isEnabled ? settings.mode : nil
+        if mode != nil {
+            ErrorAlert.shared.prepareNotifications()
+        }
         if mode == .system {
             assertion.start()
         } else {

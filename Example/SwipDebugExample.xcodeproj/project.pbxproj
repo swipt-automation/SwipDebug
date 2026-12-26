@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		5D0000000000000000000201 /* SwipDebugKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5D0000000000000000000B01 /* SwipDebugKit */; };
-		5D0000000000000000000202 /* IDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 5D0000000000000000000B02 /* IDevice */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,7 +41,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				5D0000000000000000000201 /* SwipDebugKit in Frameworks */,
-				5D0000000000000000000202 /* IDevice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,7 +83,6 @@
 			name = SwipDebugExample;
 			packageProductDependencies = (
 				5D0000000000000000000B01 /* SwipDebugKit */,
-				5D0000000000000000000B02 /* IDevice */,
 			);
 			productName = SwipDebugExample;
 			productReference = 5D0000000000000000000101 /* SwipDebugExample.app */;
@@ -111,7 +108,6 @@
 			mainGroup = 5D0000000000000000000303;
 			packageReferences = (
 				5D0000000000000000000A01 /* XCLocalSwiftPackageReference ".." */,
-				5D0000000000000000000A02 /* XCLocalSwiftPackageReference "IDevice" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5D0000000000000000000304 /* Products */;
@@ -236,20 +232,12 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ..;
 		};
-		5D0000000000000000000A02 /* XCLocalSwiftPackageReference "IDevice" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = IDevice;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		5D0000000000000000000B01 /* SwipDebugKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SwipDebugKit;
-		};
-		5D0000000000000000000B02 /* IDevice */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = IDevice;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

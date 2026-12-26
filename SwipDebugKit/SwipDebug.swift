@@ -2,13 +2,40 @@ import System
 import UIKit
 
 public enum SwipDebug {
+    public enum Availability: Equatable, Sendable {
+        case notInstalled
+        case installed
+        case unavailable(String)
+        case running
+    }
+
     @MainActor
-    public static var isInstalled: Bool {
+    static var isInstalled: Bool {
         UIApplication.shared.canOpenURL(HostApp.swipDebugURL)
     }
 
-    public static var isAuthorized: Bool {
-        Credential.saved() != nil
+    public static func availability() async throws -> Availability {
+        guard await isInstalled else { return .notInstalled }
+        return try await Discovery.availability()
+    }
+
+    @MainActor
+    public static func open() async throws {
+        guard HostApp.isActive else { throw SwipDebugError.notInForeground }
+        guard isInstalled else { throw SwipDebugError.notInstalled }
+        guard await UIApplication.shared.open(HostApp.swipDebugURL) else {
+            throw SwipDebugError.canceled
+        }
+    }
+
+    public enum AuthorizationStatus: Equatable, Sendable {
+        case notDetermined
+        case denied
+        case authorized
+    }
+
+    public static func authorizationStatus() async throws -> AuthorizationStatus {
+        try await Connector.shared.authorizationStatus()
     }
 
     public static func requestAuthorization(purpose: String) async throws {
@@ -16,14 +43,28 @@ public enum SwipDebug {
     }
 
     public static func connect(to service: String) async throws -> FileDescriptor {
-        try await Connector.shared.authorized { try await $0.connect(to: service) }
+        try await Connector.shared.authorized { try await $0.openStream(method: "connect", service: service) }
     }
 
-    public static func connect() async throws -> FileDescriptor {
-        try await Connector.shared.authorized { try await $0.connect(to: nil) }
+    public static func openDevice() async throws -> FileDescriptor {
+        try await Connector.shared.authorized { try await $0.openStream(method: "device") }
     }
 
-    public static func enableJIT(for process: pid_t = getpid(), in memory: [Range<UInt64>] = []) async throws {
-        try await Connector.shared.authorized { try await $0.enableJIT(for: process, in: memory) }
+    public static func bindUDP(port: UInt16 = 0) async throws -> UDPBinding {
+        try await Connector.shared.authorized { try await $0.bindUDP(port: port) }
+    }
+
+    public struct Process: Decodable, Identifiable, Sendable {
+        public let pid: UInt64
+        public let executable: String
+        public var id: UInt64 { pid }
+    }
+
+    public static func processes() async throws -> [Process] {
+        try await Connector.shared.authorized { try await $0.processes() }
+    }
+
+    public static func enableJIT(in memory: [Range<UInt64>] = []) async throws {
+        try await Connector.shared.authorized { try await $0.enableJIT(in: memory) }
     }
 }

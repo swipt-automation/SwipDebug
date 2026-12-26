@@ -33,6 +33,7 @@ final class BackgroundLocation: NSObject {
 
     func stop() {
         isWanted = false
+        isDenialReported = false
         stopUpdating()
     }
 

@@ -34,7 +34,7 @@ final class PairingSession {
         guard !isInProgress else { return }
         let responder: PairingResponder
         do {
-            responder = try newPairingResponder(hostName, nil)!
+            responder = try newPairingResponder(hostName)!
         } catch {
             fail(error)
             return

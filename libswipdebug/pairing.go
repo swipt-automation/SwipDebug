@@ -21,13 +21,6 @@ func ParsePairingRecord(data []byte) (*PairingRecord, error) {
 	return &PairingRecord{data, record}, nil
 }
 
-func (r *PairingRecord) DeviceName() string {
-	if r.record.Remote == nil {
-		return ""
-	}
-	return r.record.Remote.DeviceName
-}
-
 func (r *PairingRecord) Encoded() []byte {
 	return r.data
 }
@@ -40,12 +33,8 @@ type PairingResponder struct {
 	responder *pairing.Responder
 }
 
-func NewPairingResponder(hostName string, previous *PairingRecord) (*PairingResponder, error) {
-	options := pairing.ResponderOptions{HostName: hostName, Logger: log.New("pairing")}
-	if previous != nil {
-		options.Previous = previous.record.Remote
-	}
-	responder, err := pairing.NewResponder(options)
+func NewPairingResponder(hostName string) (*PairingResponder, error) {
+	responder, err := pairing.NewResponder(pairing.ResponderOptions{HostName: hostName, Logger: log.New("pairing")})
 	if err != nil {
 		return nil, err
 	}

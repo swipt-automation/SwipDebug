@@ -7,6 +7,7 @@ final class PairingStore {
     static let shared = PairingStore()
 
     private(set) var record: PairingRecord?
+    @ObservationIgnored var onChange: ((PairingRecord?) -> Void)?
 
     var isPaired: Bool { record != nil }
 
@@ -20,12 +21,15 @@ final class PairingStore {
     }
 
     func save(_ record: PairingRecord) throws {
+        try FileManager.default.createDirectory(at: AppDirectory.support, withIntermediateDirectories: true)
         try record.encoded().write(to: AppDirectory.pairingRecord, options: .atomic)
         self.record = record
+        onChange?(record)
     }
 
     func clear() {
         try? FileManager.default.removeItem(at: AppDirectory.pairingRecord)
         record = nil
+        onChange?(nil)
     }
 }

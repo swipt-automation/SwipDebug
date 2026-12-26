@@ -12,83 +12,91 @@ import (
 	"github.com/swipt-automation/libcoredevice/pairing"
 )
 
-type Problem int
+type UnavailableError struct {
+	Reason string
+}
+
+func (e *UnavailableError) Error() string {
+	return e.Reason
+}
+
+type problem int
 
 const (
-	ProblemNone Problem = iota
-	ProblemNoTunnel
-	ProblemPairingRejected
-	ProblemDeveloperModeOff
-	ProblemNoDiskImage
-	ProblemDiskImage
-	ProblemUnsupported
-	ProblemLoopbackAddress
-	ProblemOther
+	problemNone problem = iota
+	problemNoTunnel
+	problemPairingRejected
+	problemDeveloperModeOff
+	problemNoDiskImage
+	problemDiskImage
+	problemUnsupported
+	problemLoopbackAddress
+	problemOther
 )
 
-func (p Problem) String() string {
+func (p problem) String() string {
 	switch p {
-	case ProblemNone:
+	case problemNone:
 		return "none"
-	case ProblemNoTunnel:
+	case problemNoTunnel:
 		return "no tunnel"
-	case ProblemPairingRejected:
+	case problemPairingRejected:
 		return "pairing rejected"
-	case ProblemDeveloperModeOff:
+	case problemDeveloperModeOff:
 		return "developer mode off"
-	case ProblemNoDiskImage:
+	case problemNoDiskImage:
 		return "no disk image"
-	case ProblemDiskImage:
+	case problemDiskImage:
 		return "disk image"
-	case ProblemUnsupported:
+	case problemUnsupported:
 		return "unsupported"
-	case ProblemLoopbackAddress:
+	case problemLoopbackAddress:
 		return "loopback address"
 	}
 	return "other"
 }
 
-type Error struct {
-	Problem Problem
-	Err     error
+type deviceError struct {
+	problem problem
+	err     error
 }
 
-func (e *Error) Error() string {
-	return e.Err.Error()
+func (e *deviceError) Error() string {
+	return e.err.Error()
 }
 
-func (e *Error) Unwrap() error {
-	return e.Err
+func (e *deviceError) Unwrap() error {
+	return e.err
 }
 
-func newError(problem Problem, message ...any) *Error {
-	return &Error{Problem: problem, Err: E.New(message...)}
-}
-
-func ProblemOf(err error) Problem {
+func problemOf(err error) problem {
 	if err == nil {
-		return ProblemNone
+		return problemNone
 	}
-	if problemError, ok := errors.AsType[*Error](err); ok {
-		return problemError.Problem
+	if failure, ok := errors.AsType[*deviceError](err); ok {
+		return failure.problem
 	}
 	_, rejected := errors.AsType[*pairing.RejectedError](err)
 	switch {
 	case errors.Is(err, coredevice.ErrLoopbackAddress):
-		return ProblemLoopbackAddress
+		return problemLoopbackAddress
 	case errors.Is(err, pairing.ErrVerifyFailed), rejected:
-		return ProblemPairingRejected
+		return problemPairingRejected
 	case errors.Is(err, imagemounter.ErrDeveloperModeOff):
-		return ProblemDeveloperModeOff
+		return problemDeveloperModeOff
+	case errors.Is(err, imagemounter.ErrNoImage):
+		return problemNoDiskImage
+	case errors.Is(err, imagemounter.ErrMountFailed):
+		return problemDiskImage
 	case unreachable(err):
-		return ProblemNoTunnel
+		return problemNoTunnel
 	}
-	return ProblemOther
+	return problemOther
 }
 
-func (p Problem) stopsConnecting() bool {
+func (p problem) stopsConnecting() bool {
 	switch p {
-	case ProblemNone, ProblemNoTunnel, ProblemOther:
+	case problemNone, problemNoTunnel, problemOther:
 		return false
 	}
 	return true

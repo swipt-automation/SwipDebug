@@ -2,20 +2,27 @@ package swipdebug
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net"
 
 	E "github.com/sagernet/sing/common/exceptions"
+	N "github.com/sagernet/sing/common/network"
+	"github.com/swipt-automation/SwipDebug/internal/device"
 	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/proxy"
 )
 
 const (
+	codeBusy            = "busy"
 	codeDenied          = "denied"
+	codeNotDetermined   = "notDetermined"
 	codeCanceled        = "canceled"
 	codeNotInForeground = "notInForeground"
 	codeUnverifiable    = "unverifiable"
 	codeServiceNotFound = "serviceNotFound"
+	codeNotReady        = "notReady"
 	codeUnavailable     = "unavailable"
 )
 
@@ -26,6 +33,7 @@ type request struct {
 	BundleID string      `json:"bundleID"`
 	Purpose  string      `json:"purpose"`
 	Service  string      `json:"service"`
+	Port     uint16      `json:"port"`
 	Process  uint64      `json:"process"`
 	Memory   [][2]uint64 `json:"memory"`
 	Ticket   string      `json:"ticket"`
@@ -41,17 +49,24 @@ type responseError struct {
 	Message string `json:"message"`
 }
 
+type statusResult struct {
+	Reason string `json:"reason"`
+}
+
 type challengeResult struct {
 	Identity string `json:"identity"`
 }
 
-type grantResult struct {
+type sessionKey struct {
 	Identity string `json:"identity"`
 	Key      []byte `json:"key"`
 }
 
 type connectResult struct {
-	Ticket string `json:"ticket"`
+	Port          uint16 `json:"port,omitempty"`
+	Address       string `json:"address,omitempty"`
+	DeviceAddress string `json:"deviceAddress,omitempty"`
+	Ticket        string `json:"ticket,omitempty"`
 }
 
 type requestError struct {
@@ -80,6 +95,59 @@ func (c *clientConn) Read(p []byte) (int, error) {
 	return c.reader.Read(p)
 }
 
+func (c *clientConn) CloseWrite() error {
+	return N.CloseWrite(c.Conn)
+}
+
+func (c *clientConn) unwrap() net.Conn {
+	base := c.Conn
+	if peek, ok := base.(*peekConn); ok && !peek.unread {
+		base = peek.Conn
+	}
+	if c.reader.Buffered() == 0 {
+		return base
+	}
+	buffered, _ := c.reader.Peek(c.reader.Buffered())
+	return &bufferedConn{Conn: base, buffered: bytes.Clone(buffered)}
+}
+
+type peekConn struct {
+	net.Conn
+	first  byte
+	unread bool
+}
+
+func (c *peekConn) Read(p []byte) (int, error) {
+	if c.unread && len(p) > 0 {
+		p[0] = c.first
+		c.unread = false
+		return 1, nil
+	}
+	return c.Conn.Read(p)
+}
+
+func (c *peekConn) CloseWrite() error {
+	return N.CloseWrite(c.Conn)
+}
+
+type bufferedConn struct {
+	net.Conn
+	buffered []byte
+}
+
+func (c *bufferedConn) Read(p []byte) (int, error) {
+	if len(c.buffered) > 0 {
+		n := copy(p, c.buffered)
+		c.buffered = c.buffered[n:]
+		return n, nil
+	}
+	return c.Conn.Read(p)
+}
+
+func (c *bufferedConn) CloseWrite() error {
+	return N.CloseWrite(c.Conn)
+}
+
 func (c *clientConn) readRequest() (request, error) {
 	line, err := c.reader.ReadSlice('\n')
 	if err != nil {
@@ -99,9 +167,12 @@ func (c *clientConn) succeed(result any) error {
 
 func (c *clientConn) refuse(failure error) error {
 	code := codeUnavailable
-	requestFailure, coded := errors.AsType[*requestError](failure)
-	if coded {
+	if requestFailure, coded := errors.AsType[*requestError](failure); coded {
 		code = requestFailure.code
+	} else if _, unready := errors.AsType[*device.UnavailableError](failure); unready {
+		code = codeNotReady
+	} else if errors.Is(failure, proxy.ErrBusy) {
+		code = codeBusy
 	} else if errors.Is(failure, coredevice.ErrServiceNotFound) {
 		code = codeServiceNotFound
 	}

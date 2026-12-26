@@ -42,8 +42,7 @@ func ParsePairingRecord(data []byte) (*PairingRecord, error) {
 }
 
 type Route struct {
-	Direct       bool
-	LocalNetwork bool
+	Direct bool
 }
 
 type path struct {
@@ -71,16 +70,19 @@ func (s *Connection) target() (*PairingRecord, uint16) {
 
 func (s *Connection) FindRoute(ctx context.Context) (Route, error) {
 	record, port := s.target()
+	if record == nil {
+		return Route{}, errNotPaired
+	}
 	var failure error
-	if record != nil && record.Lockdown != nil {
+	if record.Lockdown != nil {
 		failure = s.probeDirect(ctx, record.Lockdown)
 		if failure == nil {
 			return Route{Direct: true}, nil
 		}
 	}
-	for peer, err := range ondevice.Peers(ctx, port) {
+	for _, err := range ondevice.Peers(ctx, port) {
 		if err == nil {
-			return Route{LocalNetwork: peer.LocalNetwork}, nil
+			return Route{}, nil
 		}
 		failure = E.Errors(failure, err)
 	}
@@ -141,7 +143,6 @@ func (s *Connection) directPath(record *lockdown.PairRecord) path {
 
 func (s *Connection) peerPath(record *PairingRecord, peer ondevice.Peer, port uint16) path {
 	through := path{
-		Route:     Route{LocalNetwork: peer.LocalNetwork},
 		reachable: func(ctx context.Context) error { return peer.Check(ctx, port) },
 	}
 	if record.Lockdown == nil {

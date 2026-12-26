@@ -12,10 +12,10 @@ struct LoopbackSetupView: View {
     private let device = DebugServer.shared.device
 
     var body: some View {
-        if device.usesCellular == true {
+        if device.isCellularUnsupported {
             SetupPage(
                 "antenna.radiowaves.left.and.right.slash", Text("Unsupported Network"),
-                description: Text("SwipDebug only stops working on cellular data, due to Apple’s restrictions on developer services.")
+                description: Text(verbatim: DeviceConnection.cellularUnavailableMessage)
             ) {
             } actions: {
             }

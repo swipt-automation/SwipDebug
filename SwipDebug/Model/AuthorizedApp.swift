@@ -9,8 +9,6 @@ nonisolated struct AuthorizedApp: Codable, FetchableRecord, PersistableRecord {
     var name: String
     var icon: Data
     var isAllowed: Bool
-    var identity: String
-    var key: Data
     var authorizedAt: Date
 }
 
@@ -20,8 +18,6 @@ nonisolated struct AppConnection: Codable, Identifiable, FetchableRecord, Persis
     var id: String
     var bundleID: String
     var startedAt: Date
-    var endedAt: Date?
-    var isOpen: Bool
     var services: [String]
 }
 
@@ -38,7 +34,7 @@ nonisolated struct AppHistory: Decodable, Identifiable, FetchableRecord {
     var id: String { app.bundleID }
 
     var days: [(date: Date, connections: [AppConnection])] {
-        Dictionary(grouping: connections.filter { !$0.services.isEmpty }) { Calendar.current.startOfDay(for: $0.startedAt) }
+        Dictionary(grouping: connections) { Calendar.current.startOfDay(for: $0.startedAt) }
             .map { (date: $0.key, connections: $0.value) }
             .sorted { $0.date > $1.date }
     }

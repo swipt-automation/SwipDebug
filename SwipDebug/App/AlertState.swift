@@ -11,25 +11,31 @@ struct AlertState {
     let title: String
     let message: String
     let actions: [Action]
+    let isPermissionDenied: Bool
 
-    init(_ failure: String, message: String) {
+    init(_ failure: String, message: String, retry: (() -> Void)? = nil) {
         title = failure
         self.message = message
-        actions = [
-            Action(label: String(localized: "Copy"), role: nil) {
-                UIPasteboard.general.string = "\(failure)\n\(message)"
-            },
-            Action(label: String(localized: "OK"), role: .cancel),
-        ]
+        isPermissionDenied = false
+        var list: [Action] = []
+        if let retry {
+            list.append(Action(label: String(localized: "Retry"), role: nil, perform: retry))
+        }
+        list.append(Action(label: String(localized: "Copy"), role: nil) {
+            UIPasteboard.general.string = "\(failure)\n\(message)"
+        })
+        list.append(Action(label: String(localized: "OK"), role: .cancel))
+        actions = list
     }
 
-    init(_ failure: String, error: any Error) {
-        self.init(failure, message: error is any LocalizedError ? error.localizedDescription : String(describing: error))
+    init(_ failure: String, error: any Error, retry: (() -> Void)? = nil) {
+        self.init(failure, message: error is any LocalizedError ? error.localizedDescription : String(describing: error), retry: retry)
     }
 
     init(permissionDenied title: String, reason: String) {
         self.title = title
         message = reason
+        isPermissionDenied = true
         actions = [
             Action(label: String(localized: "Open Settings"), role: nil) {
                 UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)

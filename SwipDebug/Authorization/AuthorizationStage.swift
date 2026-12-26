@@ -1,3 +1,4 @@
+import Foundation
 import UIKit
 
 final class AuthorizationStage {
@@ -12,16 +13,10 @@ final class AuthorizationStage {
         NotificationCenter.default.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { self.update() }
         }
-        NotificationCenter.default.addObserver(forName: UIScene.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated {
-                self.alert = nil
-                self.showBackdrop(Data())
-            }
-        }
     }
 
-    func showBackdrop(_ image: Data) {
-        backdrop = UIImage(data: image)
+    func showBackdrop(_ image: Data?) {
+        backdrop = image.flatMap(UIImage.init)
         update()
         if backdrop != nil, let window, let scene = window.windowScene, scene.activationState == .background {
             window.layoutIfNeeded()

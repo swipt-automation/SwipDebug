@@ -11,6 +11,8 @@ public enum SwipDebugError: Error, Equatable, Sendable {
     case canceled
     case connectionLost
     case serviceNotFound
+    case busy
+    case notReady(String)
     case unavailable(diagnostics: String)
 }
 
@@ -37,6 +39,10 @@ extension SwipDebugError: LocalizedError {
             String(localized: "The connection to SwipDebug was lost.", bundle: .module)
         case .serviceNotFound:
             String(localized: "This device doesn’t offer the requested service.", bundle: .module)
+        case .busy:
+            String(localized: "This resource is already in use.", bundle: .module)
+        case .notReady(let reason):
+            reason
         case .unavailable:
             String(localized: "SwipDebug can’t connect to this device.", bundle: .module)
         }

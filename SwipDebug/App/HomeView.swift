@@ -7,24 +7,44 @@ private enum HomeTab: Hashable {
 
 struct HomeView: View {
     @State private var selection: HomeTab = .apps
+    @State private var isSetupDismissed = false
     @Environment(\.scenePhase) private var scenePhase
 
     private let server = DebugServer.shared
     private let pairing = PairingStore.shared
 
     var body: some View {
+        let isShowingSetup = pairing.isPaired && server.device.isChecked && server.device.needsSetup && !isSetupDismissed
         Group {
             if !pairing.isPaired {
                 PairingSetupView()
-            } else if server.device.isFound == false {
-                LoopbackSetupView()
+            } else if !server.device.isChecked {
+                ProgressView()
             } else {
                 tabs
+                    .sheet(isPresented: Binding(
+                        get: { server.device.needsSetup && !isSetupDismissed },
+                        set: { if !$0 { isSetupDismissed = true } }
+                    )) {
+                        NavigationStack {
+                            LoopbackSetupView()
+                                .toolbar {
+                                    ToolbarItem(placement: .cancellationAction) {
+                                        Button("Close", systemImage: "xmark") { isSetupDismissed = true }
+                                    }
+                                }
+                        }
+                        .errorAlert()
+                    }
+            }
+        }
+        .onChange(of: server.device.needsSetup) {
+            if !server.device.needsSetup {
+                isSetupDismissed = false
             }
         }
         .onChange(of: scenePhase, initial: true) { server.scenePhaseChanged(scenePhase) }
-        .onOpenURL(perform: server.open)
-        .errorAlert()
+        .errorAlert(isActive: !isShowingSetup)
     }
 
     @ViewBuilder

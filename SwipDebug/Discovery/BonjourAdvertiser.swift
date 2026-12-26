@@ -16,6 +16,7 @@ final class BonjourAdvertiser {
     private var service: BonjourService?
     private var retry: Task<Void, Never>?
     private var retryDelay = BonjourAdvertiser.minRetryDelay
+    private var isDenialReported = false
 
     init(interface: UInt32) {
         self.interface = interface
@@ -27,10 +28,23 @@ final class BonjourAdvertiser {
         register()
     }
 
+    func updateTXTRecord(_ txtRecord: Data) {
+        guard let service, service.txtRecord != txtRecord else { return }
+        self.service = BonjourService(type: service.type, name: service.name, port: service.port, txtRecord: txtRecord)
+        guard let reference else { return }
+        let error = txtRecord.withUnsafeBytes { buffer in
+            DNSServiceUpdateRecord(reference, nil, 0, UInt16(buffer.count), buffer.baseAddress, 0)
+        }
+        if error != kDNSServiceErr_NoError {
+            lost(error)
+        }
+    }
+
     func stop() {
         retry?.cancel()
         retry = nil
         retryDelay = Self.minRetryDelay
+        isDenialReported = false
         release()
         service = nil
     }
@@ -71,12 +85,14 @@ final class BonjourAdvertiser {
     private func registered(_ errorCode: DNSServiceErrorType) {
         guard errorCode != kDNSServiceErr_NoError else {
             retryDelay = Self.minRetryDelay
+            isDenialReported = false
             return
         }
         // mDNSResponder decides local network access once per request and never reevaluates it, so a denied
         // registration stays dead until it is registered again (iOS 27.3 24C65, _handle_regservice_request_with_trust).
         lost(errorCode)
-        if errorCode == kDNSServiceErr_PolicyDenied {
+        if errorCode == kDNSServiceErr_PolicyDenied, !isDenialReported {
+            isDenialReported = true
             onDenied?()
         }
     }

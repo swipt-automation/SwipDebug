@@ -225,7 +225,7 @@ private struct GuidePainter {
     }
 
     private mutating func drawRow(_ row: GuideRow, in rect: CGRect, separator: Bool) {
-        let textX = rect.minX + (row.icon == nil && row.label != nil && !row.highlighted || row.icon == nil ? 6 : 18)
+        let textX = rect.minX + (row.icon == nil ? 6 : 18)
         if row.highlighted {
             drawHighlight(rect, cornerRadius: 5)
         } else if separator {

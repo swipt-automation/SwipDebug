@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AppView: View {
     let id: String
@@ -88,18 +89,85 @@ private struct ConnectionRow: View {
     let connection: AppConnection
 
     var body: some View {
-        LabeledContent {
+        HStack {
+            ServiceNames(services: connection.services)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(connection.startedAt, format: .dateTime.hour().minute())
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(connection.services, id: \.self) { service in
-                    Text(verbatim: service)
-                        .font(.footnote.monospaced())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: .rect(cornerRadius: 6))
-                }
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    }
+}
+
+private struct ServiceNames: UIViewRepresentable {
+    let services: [String]
+    @ScaledMetric(relativeTo: .footnote) private var fontSize: CGFloat = 13
+
+    func makeUIView(context: Context) -> UITextView {
+        let storage = NSTextStorage()
+        let layout = ServiceLayoutManager()
+        let container = NSTextContainer(size: .zero)
+        container.widthTracksTextView = true
+        container.lineFragmentPadding = 0
+        storage.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        let view = ServiceTextView(frame: .zero, textContainer: container)
+        view.textContainerInset = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+        view.backgroundColor = .clear
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        let text = services.joined(separator: "\n")
+        guard view.text != text || view.font?.pointSize != fontSize else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.paragraphSpacing = 8
+        paragraph.lineBreakMode = .byCharWrapping
+        let selection = view.selectedRange
+        view.attributedText = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
+                .foregroundColor: UIColor.label,
+                .paragraphStyle: paragraph,
+            ])
+        if view.isFirstResponder {
+            view.selectedRange = selection
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: ceil(size.height))
+    }
+}
+
+private final class ServiceTextView: UITextView {
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(selectAll(_:)) {
+            return selectedRange.length < textStorage.length
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
+}
+
+private final nonisolated class ServiceLayoutManager: NSLayoutManager {
+    override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+        if let text = textStorage?.string as NSString?, let container = textContainers.first {
+            let visible = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+            UIColor.quaternaryLabel.setFill()
+            text.enumerateSubstrings(in: text.paragraphRange(for: visible), options: [.byParagraphs, .substringNotRequired]) { _, range, _, _ in
+                let glyphs = self.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+                let bounds = self.boundingRect(forGlyphRange: glyphs, in: container)
+                let rect = bounds.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: -6, dy: -2)
+                UIBezierPath(roundedRect: rect, cornerRadius: 6).fill()
             }
         }
+        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
     }
 }

@@ -7,6 +7,8 @@ final class BackgroundAssertion {
     var onFailure: ((any Error) -> Void)?
 
     nonisolated private static let logger = Logger(category: "background")
+    private static let minRetryDelay: TimeInterval = 15
+    private static let maxRetryDelay: TimeInterval = 300
 
     static let isSupported: Bool = {
         guard !UnsandboxedPlatform.isActive else { return true }
@@ -22,6 +24,8 @@ final class BackgroundAssertion {
     private var assertion: Assertion?
     private var renewal: Timer?
     private var observer: (any NSObjectProtocol)?
+    private var retryDelay = BackgroundAssertion.minRetryDelay
+    private var isFailureReported = false
 
     func start() {
         guard observer == nil else { return }
@@ -40,6 +44,8 @@ final class BackgroundAssertion {
         observer = nil
         renewal?.invalidate()
         renewal = nil
+        retryDelay = Self.minRetryDelay
+        isFailureReported = false
         if let assertion {
             assertion.invalidate()
             self.assertion = nil
@@ -59,15 +65,21 @@ final class BackgroundAssertion {
             }
             assertion?.invalidate()
             assertion = next
+            retryDelay = Self.minRetryDelay
+            isFailureReported = false
             // UAFAssetAccess expires 300 seconds after each assertion is created (RunningBoard 24C5037i,
             // LifecyclePolicy/DomainAttributes/com.apple.UnifiedAssetFramework.plist: StartPolicy Fixed, InvalidationDuration 300).
             delay = UnsandboxedPlatform.isActive ? nil : 240
+            UnsandboxedPlatform.removeMemoryLimit()
         } catch {
             Self.logger.error("Couldn't acquire the background assertion: \(error, privacy: .public)")
-            onFailure?(error)
-            delay = 15
+            if !isFailureReported {
+                isFailureReported = true
+                onFailure?(error)
+            }
+            delay = retryDelay
+            retryDelay = min(retryDelay * 2, Self.maxRetryDelay)
         }
-        UnsandboxedPlatform.removeMemoryLimit()
         guard let delay else { return }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.renew() }

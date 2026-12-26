@@ -1,137 +1,103 @@
 import Foundation
-import Network
 
 actor Connector {
-    typealias Request<Value> = @Sendable (_ port: UInt16) async throws -> Value?
-
     static let shared = Connector()
 
-    private static let denialKey = "SwipDebugDenied"
-    private static let launchTimeout: TimeInterval = 10
-    private static let launchPoll: UInt64 = 500_000_000
+    private var session: (port: UInt16, credential: Credential)?
+    private var lastAuthentication: Task<Void, Never>?
 
-    private var lastLaunch: Task<Void, Never>?
-
-    func requestAuthorization(purpose: String) async throws {
+    func authorizationStatus() async throws -> SwipDebug.AuthorizationStatus {
         do {
-            try await authorize(purpose: purpose)
-            UserDefaults.standard.removeObject(forKey: Self.denialKey)
+            try await HostApp.keepingAlive {
+                try await self.authenticate(purpose: nil)
+            }
+            return .authorized
+        } catch SwipDebugError.notAuthorized {
+            return .notDetermined
         } catch SwipDebugError.denied {
-            UserDefaults.standard.set(true, forKey: Self.denialKey)
-            throw SwipDebugError.denied
+            return .denied
         }
     }
 
-    private func authorize(purpose: String) async throws {
-        try await launchingIfNeeded { port in
-            if let credential = Credential.saved() {
-                do {
-                    return try await Connection.secure(port: port, credential: credential)?.verify()
-                } catch SwipDebugError.notAuthorized {
-                    credential.remove()
-                }
-            }
-            guard let challenge = try await Connection.challenge(port: port),
-                let connection = try await Connection.secure(port: port, credential: challenge)
-            else { return nil }
-            try await connection.authorize(purpose: purpose).save()
-            return ()
+    func requestAuthorization(purpose: String) async throws {
+        guard await HostApp.isActive else { throw SwipDebugError.notInForeground }
+        try await HostApp.keepingAlive {
+            try await self.authenticate(purpose: purpose)
         }
     }
 
     func authorized<Value: Sendable>(_ operation: @escaping @Sendable (Connection) async throws -> Value) async throws -> Value {
-        guard let credential = Credential.saved() else {
-            throw SwipDebugError.notAuthorized
-        }
-        let request: Request<Value> = { port in
-            do {
-                guard let connection = try await Connection.secure(port: port, credential: credential) else { return nil }
+        try await HostApp.keepingAlive {
+            if let connection = try await self.currentConnection() {
                 return try await operation(connection)
-            } catch SwipDebugError.notAuthorized {
-                try? await Connection.returnToApp(port: port)
-                throw SwipDebugError.notAuthorized
             }
-        }
-        do {
-            if let value = try await HostApp.keepingAlive({ try await Self.reach(request) }) {
-                return value
-            }
-            return try await launchingIfNeeded(request)
-        } catch SwipDebugError.notAuthorized {
-            credential.remove()
-            throw SwipDebugError.notAuthorized
+            try await self.authenticate(purpose: nil)
+            guard let connection = try await self.currentConnection() else { throw SwipDebugError.connectionLost }
+            return try await operation(connection)
         }
     }
 
-    private func launchingIfNeeded<Value: Sendable>(_ request: @escaping Request<Value>) async throws -> Value {
-        let previous = lastLaunch
+    private func currentConnection() async throws -> Connection? {
+        guard let session else { return nil }
+        switch try await Connection.secure(port: session.port, credential: session.credential) {
+        case .connected(let connection):
+            return connection
+        case .unknownIdentity, .unreachable:
+            if self.session?.credential.identity == session.credential.identity {
+                self.session = nil
+            }
+            return nil
+        }
+    }
+
+    private func authenticate(purpose: String?) async throws {
+        let previous = lastAuthentication
         let task = Task {
             await previous?.value
             try Task.checkCancellation()
-            return try await HostApp.keepingAlive { try await Self.launch(request) }
+            if try await currentConnection() != nil {
+                return
+            }
+            let ports = try await Discovery.ports()
+            var failure = SwipDebugError.connectionLost
+            for port in ports {
+                let challenge: Credential
+                switch try await Connection.challenge(port: port) {
+                case .credential(let credential):
+                    challenge = credential
+                case .unverifiable:
+                    failure = .unverifiable
+                    continue
+                case .unreachable:
+                    continue
+                }
+                let connection: Connection
+                switch try await Connection.secure(port: port, credential: challenge) {
+                case .connected(let secured):
+                    connection = secured
+                case .unknownIdentity, .unreachable:
+                    continue
+                }
+                if purpose != nil, await !HostApp.isActive { throw SwipDebugError.notInForeground }
+                do {
+                    let credential = if let purpose {
+                        try await connection.authorize(purpose: purpose)
+                    } else {
+                        try await connection.openSession()
+                    }
+                    session = (port, credential)
+                    return
+                } catch SwipDebugError.notAuthorized {
+                    failure = .notAuthorized
+                }
+            }
+            throw failure
         }
-        lastLaunch = Task { _ = await task.result }
-        return try await withTaskCancellationHandler {
+        lastAuthentication = Task { _ = await task.result }
+        try await withTaskCancellationHandler {
             try await task.value
         } onCancel: {
             task.cancel()
-        }
-    }
-
-    private static func launch<Value: Sendable>(_ request: Request<Value>) async throws -> Value {
-        if let value = try await reach(request) {
-            return value
-        }
-        guard !UserDefaults.standard.bool(forKey: denialKey) else {
-            throw SwipDebugError.denied
-        }
-        try await HostApp.openSwipDebug()
-        let deadline = Date(timeIntervalSinceNow: launchTimeout)
-        while true {
-            if let value = try await reach(request, retries: true) {
-                return value
-            }
-            guard await !HostApp.isActive || Date() < deadline else {
-                throw SwipDebugError.notRunning
-            }
-            try await Task.sleep(nanoseconds: launchPoll)
-        }
-    }
-
-    private static func reach<Value: Sendable>(_ request: Request<Value>) async throws -> Value? {
-        try await reach(request, retries: !HostApp.isInBackground)
-    }
-
-    private static func reach<Value: Sendable>(_ request: Request<Value>, retries: Bool) async throws -> Value? {
-        while true {
-            let ports: [UInt16]
-            do {
-                ports = try await Discovery.ports()
-            } catch SwipDebugError.localNetworkDenied {
-                throw await HostApp.isInBackground ? SwipDebugError.notInForeground : .localNetworkDenied
-            }
-            do {
-                var isRejected = false
-                for port in ports {
-                    do {
-                        if let value = try await request(port) {
-                            return value
-                        }
-                    } catch SwipDebugError.notAuthorized {
-                        isRejected = true
-                    }
-                }
-                guard !isRejected else {
-                    throw SwipDebugError.notAuthorized
-                }
-                return nil
-            } catch is NWError {
-                guard retries, await !HostApp.isActive else {
-                    throw SwipDebugError.connectionLost
-                }
-                await HostApp.activation()
-                try Task.checkCancellation()
-            }
         }
     }
 }

@@ -9,6 +9,10 @@ final class RemotePairingBrowser {
 
     var onPortChange: ((UInt16) -> Void)?
 
+    var pairingRecord: PairingRecord? {
+        didSet { refresh() }
+    }
+
     var isBrowsing = false {
         didSet {
             if isBrowsing {
@@ -39,9 +43,8 @@ final class RemotePairingBrowser {
         isReady = false
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: Self.serviceType, domain: "local."), using: .tcp)
         browser.stateUpdateHandler = { [weak self, weak browser] state in
-            let source = browser
-            Task { @MainActor in
-                guard let self, self.isCurrent(source) else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.isCurrent(browser) else { return }
                 self.handle(state)
             }
         }
@@ -51,9 +54,8 @@ final class RemotePairingBrowser {
                 guard case let .service(name, _, _, _) = result.endpoint else { continue }
                 found[name] = if case let .bonjour(txt) = result.metadata { txt } else { NWTXTRecord() }
             }
-            let source = browser
-            Task { @MainActor in
-                guard let self, self.isCurrent(source) else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.isCurrent(browser) else { return }
                 self.update(found)
             }
         }
@@ -123,7 +125,7 @@ final class RemotePairingBrowser {
         let found = services
             .filter { _, service in
                 service.port != nil
-                    && (Self.isPairedDevice(service.txt) || service.addresses.contains { localAddresses.contains(Self.comparable($0)) })
+                    && (isPairedDevice(service.txt) || service.addresses.contains { localAddresses.contains(Self.comparable($0)) })
             }
             .min { $0.key < $1.key }?.value.port
         guard let found, found != port else { return }
@@ -131,9 +133,9 @@ final class RemotePairingBrowser {
         onPortChange?(found)
     }
 
-    private static func isPairedDevice(_ txt: NWTXTRecord) -> Bool {
-        guard let record = PairingStore.shared.record, let identifier = txt["identifier"], let authTag = txt["authTag"] else { return false }
-        return record.matchesService(identifier, authTag)
+    private func isPairedDevice(_ txt: NWTXTRecord) -> Bool {
+        guard let pairingRecord, let identifier = txt["identifier"], let authTag = txt["authTag"] else { return false }
+        return pairingRecord.matchesService(identifier, authTag)
     }
 
     private static func localAddresses() -> Set<Data> {

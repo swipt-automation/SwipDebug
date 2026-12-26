@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"net"
-	"slices"
 	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
@@ -14,14 +13,16 @@ import (
 )
 
 type stream struct {
-	bundleID string
-	relay    func(ctx context.Context, client net.Conn, serviceUsed func(name string)) error
-	close    func()
-	claimed  chan struct{}
+	bundleID    string
+	attachedCtx context.Context
+	result      connectResult
+	relay       func(ctx context.Context, client net.Conn, serviceUsed func(name string)) error
+	close       func()
+	claimed     chan struct{}
 }
 
-func (s *Server) connect(ctx context.Context, peer *session, conn *clientConn, service string) error {
-	opened, err := s.open(ctx, peer.bundleID, service)
+func (s *Server) connect(ctx context.Context, peer *session, conn *clientConn, req request) error {
+	opened, err := s.open(ctx, peer.bundleID, req)
 	if err != nil {
 		s.logger.Info(E.Cause(err, "connect ", peer.bundleID))
 		return conn.refuse(err)
@@ -39,13 +40,16 @@ func (s *Server) connect(ctx context.Context, peer *session, conn *clientConn, s
 			opened.close()
 		}
 	}()
-	err = conn.succeed(connectResult{Ticket: ticket})
+	opened.result.Ticket = ticket
+	err = conn.succeed(opened.result)
 	if err != nil {
 		return err
 	}
 	select {
 	case <-opened.claimed:
 		return conn.succeed(struct{}{})
+	case <-opened.attachedCtx.Done():
+		return context.Cause(opened.attachedCtx)
 	case <-time.After(requestTimeout):
 		return E.New(peer.bundleID, " did not claim its connection")
 	case <-ctx.Done():
@@ -53,33 +57,28 @@ func (s *Server) connect(ctx context.Context, peer *session, conn *clientConn, s
 	}
 }
 
-func (s *Server) open(ctx context.Context, bundleID, service string) (*stream, error) {
+func (s *Server) open(ctx context.Context, bundleID string, req request) (*stream, error) {
 	ctx, cancel := context.WithTimeout(ctx, deviceTimeout)
 	defer cancel()
-	opened := &stream{bundleID: bundleID, claimed: make(chan struct{})}
-	if service == "" {
-		transport, release, err := s.options.Connection.OpenTunnel(ctx)
-		if err != nil {
-			return nil, err
-		}
-		opened.relay = transport.Relay
-		opened.close = func() {
-			transport.Close()
-			release()
-		}
-		return opened, nil
-	}
-	conn, release, err := s.options.Connection.OpenService(ctx, service)
+	services, attachedCtx, release, err := s.options.Connection.OpenDevice(ctx)
 	if err != nil {
 		return nil, err
 	}
-	opened.relay = func(ctx context.Context, client net.Conn, serviceUsed func(name string)) error {
-		serviceUsed(service)
-		return coredevice.RelayService(ctx, client, conn)
-	}
-	opened.close = func() {
-		conn.Close()
-		release()
+	opened := &stream{bundleID: bundleID, attachedCtx: attachedCtx, claimed: make(chan struct{}), close: release}
+	switch req.Method {
+	case "device":
+		opened.relay = services.Serve
+	case "connect":
+		conn, err := services.OpenService(ctx, req.Service)
+		if err != nil {
+			release()
+			return nil, err
+		}
+		opened.relay = func(ctx context.Context, client net.Conn, used func(string)) error {
+			used(req.Service)
+			return coredevice.RelayService(ctx, client, conn)
+		}
+		opened.close = func() { conn.Close(); release() }
 	}
 	return opened, nil
 }
@@ -87,25 +86,26 @@ func (s *Server) open(ctx context.Context, bundleID, service string) (*stream, e
 func (s *Server) serveStream(ctx context.Context, cancel context.CancelFunc, conn net.Conn, ticket string) error {
 	s.access.Lock()
 	claimed := s.streams[ticket]
-	if claimed == nil || !slices.ContainsFunc(s.grants, func(it Grant) bool { return it.BundleID == claimed.bundleID }) {
+	if claimed == nil || !s.grants[claimed.bundleID] {
 		s.access.Unlock()
 		return E.New("unknown ticket")
 	}
 	delete(s.streams, ticket)
-	peer := &session{bundleID: claimed.bundleID, granted: true, streaming: true, cancel: cancel}
+	peer := &session{bundleID: claimed.bundleID, granted: true, cancel: cancel}
 	s.sessions[peer] = struct{}{}
 	s.access.Unlock()
 	close(claimed.claimed)
 	defer claimed.close()
+	relayCtx, stopRelay := context.WithCancelCause(ctx)
+	defer stopRelay(nil)
+	stopAttach := context.AfterFunc(claimed.attachedCtx, func() { stopRelay(context.Cause(claimed.attachedCtx)) })
+	defer stopAttach()
 	s.logger.Info("connected ", peer.bundleID)
 	id := uuid.NewString()
-	s.options.Connected(id, peer.bundleID)
-	s.returnToOpener(peer.bundleID)
-	err := claimed.relay(ctx, conn, func(name string) { s.options.ServiceUsed(id, name) })
+	err := claimed.relay(relayCtx, conn, func(name string) { s.options.ServiceUsed(id, peer.bundleID, name) })
 	s.logger.Info("disconnected ", peer.bundleID)
 	s.access.Lock()
 	delete(s.sessions, peer)
 	s.access.Unlock()
-	s.options.Disconnected(id)
 	return err
 }

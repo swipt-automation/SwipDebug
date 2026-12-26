@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import System
 
 extension FileDescriptor {
@@ -35,22 +34,16 @@ extension FileDescriptor {
     func sendAll(_ data: Data) throws {
         do {
             try writeAll(data)
-        } catch let error as Errno {
-            throw NWError(error)
+        } catch {
+            throw SwipDebugError.connectionLost
         }
     }
 
     @discardableResult
     private static func check(_ result: Int32) throws -> Int32 {
         guard result >= 0 else {
-            throw NWError(Errno(rawValue: errno))
+            throw SwipDebugError.connectionLost
         }
         return result
-    }
-}
-
-extension NWError {
-    fileprivate init(_ error: Errno) {
-        self = .posix(POSIXErrorCode(rawValue: error.rawValue)!)
     }
 }

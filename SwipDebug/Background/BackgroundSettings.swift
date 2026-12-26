@@ -16,13 +16,20 @@ final class BackgroundSettings {
     }
 
     var isEnabled: Bool {
-        didSet { store.set(isEnabled, for: Key.isEnabled) }
+        didSet {
+            store.set(isEnabled, for: Key.isEnabled)
+            onChange?()
+        }
     }
 
     var mode: BackgroundMode {
-        didSet { store.set(mode, for: Key.mode) }
+        didSet {
+            store.set(mode, for: Key.mode)
+            onChange?()
+        }
     }
 
+    @ObservationIgnored var onChange: (() -> Void)?
     private let store = PreferenceStore.shared
 
     init() {
