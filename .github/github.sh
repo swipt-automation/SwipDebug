@@ -1,7 +1,8 @@
-retry() {
+retry() (
   local output errors code
   output=$(mktemp)
   errors=$(mktemp)
+  trap 'rm -f "$output" "$errors"' EXIT
   until "$@" > "$output" 2> "$errors"; do
     code=$?
     cat "$errors" >&2
@@ -12,7 +13,7 @@ retry() {
   done
   cat "$output"
   cat "$errors" >&2
-}
+)
 
 delete() {
   local errors

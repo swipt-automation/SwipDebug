@@ -1,6 +1,6 @@
 SHELL := /bin/bash -o pipefail
 
-.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb fmt lint
+.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb nightly archive_nightly fmt lint
 .NOTPARALLEL:
 
 SING_FFI ?= ../sing-ffi
@@ -39,3 +39,14 @@ ipa: archive_sideload
 tipa deb: archive_jailbreak
 ipa tipa deb:
 	go run ./internal/cmd/ci package $@
+
+nightly:
+	bash .github/nightly.sh local
+
+archive_nightly: XCODEBUILD_FLAGS += MARKETING_VERSION=$(VERSION) CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
+archive_nightly: archive_ios_ipa
+	rm -rf build/dSYMs
+	ditto build/SwipDebug-Sideload.xcarchive/dSYMs build/dSYMs/Sideload
+	ditto build/SwipDebug-Jailbreak.xcarchive/dSYMs build/dSYMs/Jailbreak
+	ditto -c -k --keepParent build/dSYMs build/SwipDebug-iOS.dSYMs.zip
+	go run ./internal/cmd/ci metadata
