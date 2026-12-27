@@ -19,7 +19,6 @@ const (
 	codeDenied          = "denied"
 	codeNotDetermined   = "notDetermined"
 	codeCanceled        = "canceled"
-	codeNotInForeground = "notInForeground"
 	codeUnverifiable    = "unverifiable"
 	codeServiceNotFound = "serviceNotFound"
 	codeNotReady        = "notReady"

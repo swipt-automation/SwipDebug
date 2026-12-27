@@ -3,7 +3,6 @@ package swipdebug
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/sagernet/sing/common"
@@ -11,7 +10,6 @@ import (
 	"github.com/sagernet/sing/common/task"
 	"github.com/swipt-automation/libcoredevice"
 	"github.com/swipt-automation/libcoredevice/apps"
-	"github.com/swipt-automation/libcoredevice/instruments"
 	"github.com/swipt-automation/libcoredevice/screencapture"
 	"github.com/swipt-automation/libcoredevice/springboard"
 )
@@ -33,11 +31,14 @@ func (s *Server) ask(ctx context.Context, bundleID, purpose string) error {
 		return ctx.Err()
 	}
 	defer func() { <-s.asking }()
-	if _, answered := s.answer(bundleID); answered {
+	if s.hasAnswer(bundleID) {
 		return nil
 	}
 	defer s.options.Connection.Hold()()
 	shown, err := s.comeForward(ctx, bundleID)
+	if shown.covered {
+		defer s.uncover()
+	}
 	if err != nil {
 		return err
 	}
@@ -52,9 +53,6 @@ func (s *Server) ask(ctx context.Context, bundleID, purpose string) error {
 			s.awaitScenePhase(left, func(phase ScenePhase) bool { return phase == SceneBackground })
 			done()
 		}
-	}
-	if shown.covered {
-		s.uncover()
 	}
 	return err
 }
@@ -86,63 +84,25 @@ func (s *Server) comeForward(ctx context.Context, bundleID string) (shown shownP
 	ctx, cancel := context.WithTimeout(ctx, deviceTimeout)
 	defer cancel()
 	err = s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
-		if s.inFront(ctx) {
-			shown.app = s.describe(ctx, device, bundleID)
-			return nil
-		}
 		var group task.Group
 		group.FastFail()
 		group.Append0(func(ctx context.Context) error {
 			shown.app = s.describe(ctx, device, bundleID)
 			return nil
 		})
-		group.Append0(func(ctx context.Context) (err error) {
-			shown.covered, err = s.replace(ctx, device, bundleID)
-			return
-		})
-		err := group.Run(ctx)
-		shown.brought = err == nil
-		return err
-	})
-	return
-}
-
-func requireInFront(ctx context.Context, device *coredevice.Device, bundleID string) error {
-	front, err := instruments.ForegroundApps(ctx, device)
-	if err != nil {
-		return E.Cause(err, "find the app in front")
-	}
-	if !slices.Contains(front, bundleID) {
-		return &requestError{codeNotInForeground, E.New(bundleID, " is not in front")}
-	}
-	return nil
-}
-
-func (s *Server) replace(ctx context.Context, device *coredevice.Device, bundleID string) (covered bool, err error) {
-	var group task.Group
-	group.FastFail()
-	group.Append0(func(ctx context.Context) error { return requireInFront(ctx, device, bundleID) })
-	group.Append0(func(ctx context.Context) error {
-		covered = s.cover(ctx, device)
-		return nil
-	})
-	err = group.Run(ctx)
-	if err == nil {
-		err = apps.Launch(ctx, device, apps.LaunchOptions{BundleID: s.options.AppBundleID, WithoutAnimation: covered})
-		if err != nil {
-			err = E.Cause(err, "bring the prompt to the front")
+		if !s.sceneIsActive(ctx) {
+			shown.brought = true
+			group.Append("bring the prompt to the front", func(ctx context.Context) error {
+				shown.covered = s.cover(ctx, device)
+				return apps.Launch(ctx, device, apps.LaunchOptions{BundleID: s.options.AppBundleID, WithoutAnimation: shown.covered})
+			})
 		}
-	}
-	if err != nil && covered {
-		s.uncover()
-		covered = false
-	}
+		return group.Run(ctx)
+	})
 	return
 }
 
-// RunningBoard, which instruments.ForegroundApps goes by, still has the app as
-// visible about 12 s after the person left it (iOS 27.4 24D5036l).
-func (s *Server) inFront(ctx context.Context) bool {
+func (s *Server) sceneIsActive(ctx context.Context) bool {
 	ctx, cancel := context.WithTimeout(ctx, sceneTransition)
 	defer cancel()
 	s.awaitScenePhase(ctx, func(phase ScenePhase) bool { return phase != SceneInactive })

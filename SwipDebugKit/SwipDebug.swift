@@ -21,7 +21,6 @@ public enum SwipDebug {
 
     @MainActor
     public static func open() async throws {
-        guard HostApp.isActive else { throw SwipDebugError.notInForeground }
         guard isInstalled else { throw SwipDebugError.notInstalled }
         guard await UIApplication.shared.open(HostApp.swipDebugURL) else {
             throw SwipDebugError.canceled

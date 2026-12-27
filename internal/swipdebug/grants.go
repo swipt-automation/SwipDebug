@@ -20,11 +20,11 @@ func (s *Server) saveGrant(app App, allowed bool) error {
 	return nil
 }
 
-func (s *Server) answer(bundleID string) (allowed, answered bool) {
+func (s *Server) hasAnswer(bundleID string) bool {
 	s.access.Lock()
 	defer s.access.Unlock()
-	allowed, answered = s.grants[bundleID]
-	return
+	_, answered := s.grants[bundleID]
+	return answered
 }
 
 func (s *Server) SetAllowed(bundleID string, allowed bool) {

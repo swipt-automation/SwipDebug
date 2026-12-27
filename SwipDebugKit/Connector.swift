@@ -20,7 +20,6 @@ actor Connector {
     }
 
     func requestAuthorization(purpose: String) async throws {
-        guard await HostApp.isActive else { throw SwipDebugError.notInForeground }
         try await HostApp.keepingAlive {
             try await self.authenticate(purpose: purpose)
         }
@@ -78,7 +77,6 @@ actor Connector {
                 case .unknownIdentity, .unreachable:
                     continue
                 }
-                if purpose != nil, await !HostApp.isActive { throw SwipDebugError.notInForeground }
                 do {
                     let credential = if let purpose {
                         try await connection.authorize(purpose: purpose)

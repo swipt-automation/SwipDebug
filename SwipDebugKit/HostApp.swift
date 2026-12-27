@@ -4,10 +4,6 @@ import UIKit
 enum HostApp {
     static let swipDebugURL = URL(string: "swipdebug://open")!
 
-    static var isActive: Bool {
-        UIApplication.shared.applicationState == .active
-    }
-
     static var isInBackground: Bool {
         UIApplication.shared.applicationState == .background
     }
