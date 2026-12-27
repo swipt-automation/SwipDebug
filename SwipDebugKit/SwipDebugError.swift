@@ -3,6 +3,7 @@ import Foundation
 public enum SwipDebugError: Error, Equatable, Sendable {
     case notInstalled
     case notRunning
+    case openFailed
     case notInForeground
     case localNetworkDenied
     case unverifiable
@@ -23,6 +24,8 @@ extension SwipDebugError: LocalizedError {
             String(localized: "SwipDebug isn’t installed.", bundle: .module)
         case .notRunning:
             String(localized: "SwipDebug isn’t running.", bundle: .module)
+        case .openFailed:
+            String(localized: "iOS couldn’t open SwipDebug.", bundle: .module)
         case .notInForeground:
             String(localized: "This app needs to be open to connect to SwipDebug.", bundle: .module)
         case .localNetworkDenied:

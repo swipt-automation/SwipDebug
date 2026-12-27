@@ -23,7 +23,7 @@ public enum SwipDebug {
     public static func open() async throws {
         guard isInstalled else { throw SwipDebugError.notInstalled }
         guard await UIApplication.shared.open(HostApp.swipDebugURL) else {
-            throw SwipDebugError.canceled
+            throw SwipDebugError.openFailed
         }
     }
 
@@ -35,6 +35,20 @@ public enum SwipDebug {
 
     public static func authorizationStatus() async throws -> AuthorizationStatus {
         try await Connector.shared.authorizationStatus()
+    }
+
+    public static func checkAuthorization() async throws {
+        switch try await availability() {
+        case .notInstalled: throw SwipDebugError.notInstalled
+        case .installed: throw SwipDebugError.notRunning
+        case let .unavailable(reason): throw SwipDebugError.notReady(reason)
+        case .running: break
+        }
+        switch try await authorizationStatus() {
+        case .notDetermined: throw SwipDebugError.notAuthorized
+        case .denied: throw SwipDebugError.denied
+        case .authorized: return
+        }
     }
 
     public static func requestAuthorization(purpose: String) async throws {
