@@ -1,6 +1,8 @@
 name: Build
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -13,6 +15,7 @@ permissions:
 env:
   SING_FFI: build/sing-ffi
   SING_FFI_REVISION: aebf69fa744dee0b2009927530440283f8f1b7dc
+  XCODE_SHA256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
 
 jobs:
   calculate_version:
@@ -20,7 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       app_changed: ${{ steps.outputs.outputs.app_changed }}
-      sdk_changed: ${{ steps.outputs.outputs.sdk_changed }}
       build_number: ${{ steps.outputs.outputs.build_number }}
       version: ${{ steps.outputs.outputs.version }}
     steps:
@@ -40,56 +42,37 @@ jobs:
             IFS=. read -r MAJOR MINOR PATCH <<< "$STABLE"
             VERSION=$(printf '%s\n' "$VERSION" "$MAJOR.$MINOR.$((PATCH + 1))" | sort -V | tail -1)
           fi
-          PREVIOUS=$(git tag -l --format='%(contents:subject)' nightly)
+          PREVIOUS=$(nightly_build)
           APP_CHANGED=true
-          if [ -n "$PREVIOUS" ] && git diff --quiet 'nightly^' HEAD -- SwipDebug SwipDebug.xcodeproj internal libswipdebug ffi.json go.mod go.sum Makefile .gitmodules; then
+          if [ -n "$PREVIOUS" ] && git diff --quiet 'nightly^' HEAD -- SwipDebug SwipDebug.xcodeproj internal libswipdebug ffi.json go.mod go.sum Makefile .gitmodules .github/icon.png; then
             if retry gh release download nightly -p metadata.json -O - | jq -e --arg v "$VERSION" --argjson n "$PREVIOUS" '.version == $v and .build == $n' > /dev/null; then
               APP_CHANGED=false
             fi
           fi
 
-          SDK_CHANGED=true
-          if [ -n "$PREVIOUS" ] && git diff --quiet nightly HEAD -- Package.swift SwipDebugKit; then
-            SDK_CHANGED=false
-          fi
           BUILD_NUMBER=$PREVIOUS
           if [ "$APP_CHANGED" = true ]; then
             BUILD_NUMBER=$((PREVIOUS + 1))
           fi
           {
             echo "app_changed=$APP_CHANGED"
-            echo "sdk_changed=$SDK_CHANGED"
             echo "version=$VERSION"
             echo "build_number=$BUILD_NUMBER"
           } | tee -a "$GITHUB_OUTPUT"
-  build_sdk:
-    name: Build SwipDebugKit
-    if: needs.calculate_version.outputs.sdk_changed == 'true'
-    runs-on: blacksmith-6vcpu-macos-27
-    needs: calculate_version
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
-      - name: Select Xcode
-        run: .github/select_xcode.sh
-      - name: Build example
-        run: make build_example
-        env:
-          XCODEBUILD_FLAGS: CODE_SIGNING_ALLOWED=NO
   build_ios:
     name: Build iOS
     if: needs.calculate_version.outputs.app_changed == 'true'
-    runs-on: blacksmith-6vcpu-macos-27
-    needs:
-      - calculate_version
+    runs-on: ubuntu-24.04-arm
+    needs: calculate_version
+    env:
+      GOCACHE: ${{ github.workspace }}/build/go-cache
+      GOMODCACHE: ${{ github.workspace }}/build/modules
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 1
           submodules: true
-      - name: Select Xcode
-        run: .github/select_xcode.sh
       - name: Cache library
         id: library
         uses: actions/cache@v4
@@ -111,33 +94,50 @@ jobs:
           cache-dependency-path: |-
             go.sum
             ${{ env.SING_FFI }}/go.sum
-      - name: Build library
-        if: steps.library.outputs.cache-hit != 'true'
-        run: make lib
-      - name: Get Xcode version
-        id: xcode
-        run: echo "build=$(xcodebuild -version | tail -1 | cut -d ' ' -f 3)" >> "$GITHUB_OUTPUT"
+      - name: Prepare Go for macOS
+        run: |-
+          mkdir -p build
+          curl -fsSL --retry 3 "https://go.dev/dl/$(go env GOVERSION).darwin-arm64.tar.gz" | tar -xz -C build
+          go mod download
+          if [ -d "$SING_FFI" ]; then
+            go -C "$SING_FFI" mod download
+          fi
       - name: Cache Swift packages
+        id: packages
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/SourcePackages
-          key: spm-${{ steps.xcode.outputs.build }}-${{ hashFiles('SwipDebug.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ steps.xcode.outputs.build }}-
+          path: build/SourcePackages
+          key: spm-${{ env.XCODE_SHA256 }}-${{ hashFiles('SwipDebug.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: Cache Swift compilation
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/CompilationCache
-          key: swift-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('SwipDebug/**', 'SwipDebug.xcodeproj/**', 'Frameworks/LibSwipDebug/**') }}
-          restore-keys: swift-ios-${{ steps.xcode.outputs.build }}-
+          path: build/CompilationCache
+          key: swift-ios-${{ env.XCODE_SHA256 }}-${{ github.sha }}
+          restore-keys: swift-ios-${{ env.XCODE_SHA256 }}-
       - name: Build app
-        run: make archive_ios_ipa icon
-        env:
-          XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages MARKETING_VERSION=${{ needs.calculate_version.outputs.version }} CURRENT_PROJECT_VERSION=${{ needs.calculate_version.outputs.build_number }} COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/CompilationCache COMPILATION_CACHE_LIMIT_SIZE=2G
-      - name: Package dSYMs
-        run: |-
-          ditto build/SwipDebug-Sideload.xcarchive/dSYMs build/dSYMs/Sideload
-          ditto build/SwipDebug-Jailbreak.xcarchive/dSYMs build/dSYMs/Jailbreak
-          ditto -c -k --keepParent build/dSYMs build/SwipDebug-iOS.dSYMs.zip
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@9330dd25b2eff6801d138036dacbc00ae6a6e3cd
+        with:
+          toolchain-sha256: ${{ env.XCODE_SHA256 }}
+          toolchain-extras-asset: ''
+          enable-network: 'false'
+          prepare-swiftpm: ${{ steps.packages.outputs.cache-hit != 'true' }}
+          command: |-
+            set -e
+            export PATH="$PWD/build/go/bin:$PATH"
+            export GOCACHE="$PWD/build/go-cache" GOMODCACHE="$PWD/build/modules"
+            if [ -d /work/SourcePackages ]; then
+              cp -R /work/SourcePackages build/
+            fi
+            if [ -d "${{ env.SING_FFI }}" ]; then
+              make lib SING_FFI="${{ env.SING_FFI }}"
+            fi
+            export XCODEBUILD_FLAGS="-quiet -clonedSourcePackagesDirPath $PWD/build/SourcePackages -disableAutomaticPackageResolution -skipPackageUpdates \
+              MARKETING_VERSION=${{ needs.calculate_version.outputs.version }} CURRENT_PROJECT_VERSION=${{ needs.calculate_version.outputs.build_number }} \
+              COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=$PWD/build/CompilationCache COMPILATION_CACHE_LIMIT_SIZE=2G"
+            make archive_ios_ipa
+            ditto build/SwipDebug-Sideload.xcarchive/dSYMs build/dSYMs/Sideload
+            ditto build/SwipDebug-Jailbreak.xcarchive/dSYMs build/dSYMs/Jailbreak
+            ditto -c -k --keepParent build/dSYMs build/SwipDebug-iOS.dSYMs.zip
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
@@ -148,7 +148,6 @@ jobs:
             build/SwipDebug-iphoneos-arm64.deb
             build/SwipDebug-iphoneos-arm64e.deb
             build/SwipDebug-iOS.dSYMs.zip
-            build/icon.png
           if-no-files-found: error
   publish_nightly:
     name: Publish nightly
@@ -159,7 +158,6 @@ jobs:
     needs:
       - calculate_version
       - build_ios
-      - build_sdk
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
@@ -197,7 +195,7 @@ jobs:
             PARENTS+=(-p "$(git rev-parse 'nightly^{commit}')")
           fi
           COMMIT=$(git commit-tree "$(git write-tree)" "${PARENTS[@]}" -m "Nightly build $BUILD_NUMBER")
-          git tag -a -f nightly -m "$BUILD_NUMBER" "$COMMIT"
+          git tag -f nightly "$COMMIT"
           retry git push -f origin refs/tags/nightly
           if [ "$APP_CHANGED" = false ]; then
             retry gh release edit nightly --target "$COMMIT" --notes "$NOTES"
@@ -205,7 +203,7 @@ jobs:
           fi
           DRAFT=$(retry create_draft nightly-draft --prerelease --target "$COMMIT" --title "Nightly build" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png)
+            build/SwipDebug-iOS.dSYMs.zip build/metadata.json .github/icon.png)
           if PREVIOUS=$(retry gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq .url); then
             retry delete "$PREVIOUS"
           fi
