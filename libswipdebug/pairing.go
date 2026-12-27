@@ -33,8 +33,16 @@ type PairingResponder struct {
 	responder *pairing.Responder
 }
 
-func NewPairingResponder(hostName string) (*PairingResponder, error) {
-	responder, err := pairing.NewResponder(pairing.ResponderOptions{HostName: hostName, Logger: log.New("pairing")})
+func NewPairingResponder(hostName string, previous *PairingRecord) (*PairingResponder, error) {
+	var identity *pairing.Record
+	if previous != nil {
+		identity = previous.record.Remote
+	}
+	responder, err := pairing.NewResponder(pairing.ResponderOptions{
+		HostName: hostName,
+		Previous: identity,
+		Logger:   log.New("pairing"),
+	})
 	if err != nil {
 		return nil, err
 	}

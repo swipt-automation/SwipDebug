@@ -20,44 +20,44 @@ func (e *UnavailableError) Error() string {
 	return e.Reason
 }
 
-type problem int
+type Problem int32
 
 const (
-	problemNone problem = iota
-	problemNoTunnel
-	problemPairingRejected
-	problemDeveloperModeOff
-	problemNoDiskImage
-	problemDiskImage
-	problemUnsupported
-	problemLoopbackAddress
-	problemOther
+	ProblemNone Problem = iota
+	ProblemNoTunnel
+	ProblemPairingRejected
+	ProblemDeveloperModeOff
+	ProblemNoDiskImage
+	ProblemDiskImage
+	ProblemUnsupported
+	ProblemLoopbackAddress
+	ProblemOther
 )
 
-func (p problem) String() string {
+func (p Problem) String() string {
 	switch p {
-	case problemNone:
+	case ProblemNone:
 		return "none"
-	case problemNoTunnel:
+	case ProblemNoTunnel:
 		return "no tunnel"
-	case problemPairingRejected:
+	case ProblemPairingRejected:
 		return "pairing rejected"
-	case problemDeveloperModeOff:
+	case ProblemDeveloperModeOff:
 		return "developer mode off"
-	case problemNoDiskImage:
+	case ProblemNoDiskImage:
 		return "no disk image"
-	case problemDiskImage:
+	case ProblemDiskImage:
 		return "disk image"
-	case problemUnsupported:
+	case ProblemUnsupported:
 		return "unsupported"
-	case problemLoopbackAddress:
+	case ProblemLoopbackAddress:
 		return "loopback address"
 	}
 	return "other"
 }
 
 type deviceError struct {
-	problem problem
+	problem Problem
 	err     error
 }
 
@@ -69,9 +69,9 @@ func (e *deviceError) Unwrap() error {
 	return e.err
 }
 
-func problemOf(err error) problem {
+func problemOf(err error) Problem {
 	if err == nil {
-		return problemNone
+		return ProblemNone
 	}
 	if failure, ok := errors.AsType[*deviceError](err); ok {
 		return failure.problem
@@ -79,24 +79,24 @@ func problemOf(err error) problem {
 	_, rejected := errors.AsType[*pairing.RejectedError](err)
 	switch {
 	case errors.Is(err, coredevice.ErrLoopbackAddress):
-		return problemLoopbackAddress
+		return ProblemLoopbackAddress
 	case errors.Is(err, pairing.ErrVerifyFailed), rejected:
-		return problemPairingRejected
+		return ProblemPairingRejected
 	case errors.Is(err, imagemounter.ErrDeveloperModeOff):
-		return problemDeveloperModeOff
+		return ProblemDeveloperModeOff
 	case errors.Is(err, imagemounter.ErrNoImage):
-		return problemNoDiskImage
+		return ProblemNoDiskImage
 	case errors.Is(err, imagemounter.ErrMountFailed):
-		return problemDiskImage
+		return ProblemDiskImage
 	case unreachable(err):
-		return problemNoTunnel
+		return ProblemNoTunnel
 	}
-	return problemOther
+	return ProblemOther
 }
 
-func (p problem) stopsConnecting() bool {
+func (p Problem) stopsConnecting() bool {
 	switch p {
-	case problemNone, problemNoTunnel, problemOther:
+	case ProblemNone, ProblemNoTunnel, ProblemOther:
 		return false
 	}
 	return true

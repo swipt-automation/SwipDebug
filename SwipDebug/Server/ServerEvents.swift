@@ -19,6 +19,13 @@ nonisolated struct ServerEvents: ServerHandler {
             AuthorizedApp(bundleID: app.bundleID, name: app.name, icon: app.icon, isAllowed: grant.allowed, authorizedAt: .now))
     }
 
+    func savePairingRecord(_ record: PairingRecord?) async throws {
+        guard let record else { return }
+        try await MainActor.run {
+            try PairingStore.shared.save(record)
+        }
+    }
+
     func serviceUsed(_ id: String, _ bundleID: String, _ name: String) {
         AppStore.recordService(id, bundleID: bundleID, service: name)
     }

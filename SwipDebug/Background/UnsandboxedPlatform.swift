@@ -6,7 +6,10 @@ nonisolated enum UnsandboxedPlatform {
     private static let logger = Logger(category: "platform")
 
     #if JAILBREAK
-    static let isActive: Bool = {
+    static let isActive = hasEntitlement("com.apple.private.security.no-sandbox")
+    static let hasRemotedAccess = isActive && hasEntitlement("com.apple.private.remoted.coredevice")
+
+    private static func hasEntitlement(_ name: String) -> Bool {
         let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
         guard let createSymbol = dlsym(rtldDefault, "SecTaskCreateFromSelf"),
             let copySymbol = dlsym(rtldDefault, "SecTaskCopyValueForEntitlement")
@@ -14,11 +17,12 @@ nonisolated enum UnsandboxedPlatform {
         typealias Create = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
         typealias CopyValue = @convention(c) (CFTypeRef, CFString, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFTypeRef>?
         guard let task = unsafeBitCast(createSymbol, to: Create.self)(nil)?.takeRetainedValue() else { return false }
-        let value = unsafeBitCast(copySymbol, to: CopyValue.self)(task, "com.apple.private.security.no-sandbox" as CFString, nil)
+        let value = unsafeBitCast(copySymbol, to: CopyValue.self)(task, name as CFString, nil)
         return value?.takeRetainedValue() as? Bool == true
-    }()
+    }
     #else
     static let isActive = false
+    static let hasRemotedAccess = false
     #endif
 
     @MainActor

@@ -4,6 +4,14 @@ import UIKit
 import os
 
 final class BackgroundAssertion {
+    private(set) var isActive = false {
+        didSet {
+            guard isActive != oldValue else { return }
+            onActiveChange?()
+        }
+    }
+
+    var onActiveChange: (() -> Void)?
     var onFailure: ((any Error) -> Void)?
 
     nonisolated private static let logger = Logger(category: "background")
@@ -51,6 +59,7 @@ final class BackgroundAssertion {
             self.assertion = nil
             UnsandboxedPlatform.removeMemoryLimit()
         }
+        isActive = false
     }
 
     private func renew() {
@@ -65,14 +74,15 @@ final class BackgroundAssertion {
             }
             assertion?.invalidate()
             assertion = next
+            isActive = true
             retryDelay = Self.minRetryDelay
             isFailureReported = false
             // UAFAssetAccess expires 300 seconds after each assertion is created (RunningBoard 24C5037i,
             // LifecyclePolicy/DomainAttributes/com.apple.UnifiedAssetFramework.plist: StartPolicy Fixed, InvalidationDuration 300).
             delay = UnsandboxedPlatform.isActive ? nil : 240
-            UnsandboxedPlatform.removeMemoryLimit()
         } catch {
             Self.logger.error("Couldn't acquire the background assertion: \(error, privacy: .public)")
+            isActive = false
             if !isFailureReported {
                 isFailureReported = true
                 onFailure?(error)
@@ -80,6 +90,7 @@ final class BackgroundAssertion {
             delay = retryDelay
             retryDelay = min(retryDelay * 2, Self.maxRetryDelay)
         }
+        UnsandboxedPlatform.removeMemoryLimit()
         guard let delay else { return }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.renew() }
@@ -93,6 +104,7 @@ final class BackgroundAssertion {
         guard let assertion, ObjectIdentifier(assertion.object) == id else { return }
         Self.logger.notice("The background assertion was invalidated")
         self.assertion = nil
+        isActive = false
         renew()
     }
 

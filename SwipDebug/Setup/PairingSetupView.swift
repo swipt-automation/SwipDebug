@@ -4,39 +4,63 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct PairingSetupView: View {
+    var isStandalone = true
+
+    @Environment(\.dismiss) private var dismiss
     @State private var isPickingFile = false
     @State private var hasCrashReports = false
 
+    private let pairing = PairingStore.shared
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if #available(iOS 27, *) {
-                    SettingsPairingView(isPickingFile: $isPickingFile)
-                } else {
-                    FilePairingView(isPickingFile: $isPickingFile)
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if hasCrashReports {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink {
-                            CrashReportListView()
-                        } label: {
-                            Label("Crash Report", systemImage: "ladybug.fill")
+        if isStandalone {
+            NavigationStack {
+                content
+                    .toolbar {
+                        if hasCrashReports {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink {
+                                    CrashReportListView()
+                                } label: {
+                                    Label("Crash Report", systemImage: "ladybug.fill")
+                                }
+                            }
                         }
                     }
-                }
+                    .task {
+                        hasCrashReports = await Task.detached(priority: .utility) {
+                            (try? listCrashReports().isEmpty) == false
+                        }.value
+                    }
             }
-            .task {
-                hasCrashReports = await Task.detached(priority: .utility) {
-                    (try? listCrashReports().isEmpty) == false
-                }.value
+        } else {
+            content
+                .toolbar(.hidden, for: .tabBar)
+                .onChange(of: pairing.revision) {
+                    if pairing.isPaired {
+                        dismiss()
+                    }
+                }
+        }
+    }
+
+    private var content: some View {
+        Group {
+            if #available(iOS 27, *) {
+                SettingsPairingView(isPickingFile: $isPickingFile)
+            } else {
+                FilePairingView(isPickingFile: $isPickingFile)
             }
         }
+        .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
                 importFile(url)
+            }
+        }
+        .onDisappear {
+            if #available(iOS 27, *) {
+                PairingSession.shared.cancel()
             }
         }
     }

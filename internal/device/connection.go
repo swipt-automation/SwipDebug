@@ -10,7 +10,6 @@ import (
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	M "github.com/sagernet/sing/common/metadata"
 	"github.com/swipt-automation/SwipDebug/internal/netwatch"
 	"github.com/swipt-automation/libcoredevice"
 	"github.com/swipt-automation/libcoredevice/display"
@@ -26,10 +25,11 @@ var (
 var retryDelays = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second}
 
 const (
-	stableConnection = 30 * time.Second
-	idleTimeout      = 30 * time.Second
-	failureRetry     = 10 * time.Second
-	connectPatience  = 10 * time.Second
+	stableConnection   = 30 * time.Second
+	idleTimeout        = 30 * time.Second
+	failureRetry       = 10 * time.Second
+	connectPatience    = 10 * time.Second
+	routeCheckInterval = 5 * time.Second
 )
 
 type state int
@@ -59,14 +59,18 @@ func (s state) String() string {
 }
 
 type Status struct {
-	Attached        bool
-	Direct          bool
-	PairingRejected bool
+	Attached       bool
+	Direct         bool
+	Problem        Problem
+	ProblemMessage string
 }
 
 type Options struct {
 	DiskImageDirectory string
+	HostName           string
+	UseRemoted         bool
 	StatusChanged      func(status Status)
+	SavePairingRecord  func(ctx context.Context, record *PairingRecord) error
 	Logger             logger.ContextLogger
 }
 
@@ -131,6 +135,9 @@ func (s *Connection) Close() {
 func (s *Connection) SetPairingRecord(record *PairingRecord) {
 	s.access.Lock()
 	defer s.access.Unlock()
+	if s.options.UseRemoted || s.record == record {
+		return
+	}
 	s.record = record
 	if record == nil && s.endSession != nil {
 		s.endSession()
@@ -144,13 +151,23 @@ func (s *Connection) SetRemotePairingPort(port uint16) {
 	}
 	s.access.Lock()
 	defer s.access.Unlock()
-	if s.remotePairingPort == port {
+	if s.options.UseRemoted || s.remotePairingPort == port {
 		return
 	}
 	s.remotePairingPort = port
 	if s.record != nil && s.record.Remote != nil {
 		s.retargetLocked()
 	}
+}
+
+func (s *Connection) ClearFailure() {
+	s.access.Lock()
+	s.failure = nil
+	s.attemptErr = nil
+	s.notifyLocked()
+	s.access.Unlock()
+	signal(s.retry)
+	signal(s.demand)
 }
 
 func (s *Connection) retargetLocked() {
@@ -318,7 +335,7 @@ func (s *Connection) unusableLocked() error {
 	switch {
 	case s.unavailable != nil:
 		return s.unavailable
-	case s.record == nil:
+	case !s.options.UseRemoted && s.record == nil:
 		return errNotPaired
 	}
 	return s.failure
@@ -335,10 +352,17 @@ func (s *Connection) setStatus(current state, route Route, err error) {
 	} else {
 		s.logger.Debug("state: ", current)
 	}
+	var problem Problem
+	var message string
+	if current == stateFailed && err != nil {
+		problem = problemOf(err)
+		message = err.Error()
+	}
 	s.options.StatusChanged(Status{
-		Attached:        current == statePreparing || current == stateConnected,
-		Direct:          route.Direct,
-		PairingRejected: current == stateFailed && problemOf(err) == problemPairingRejected,
+		Attached:       current == statePreparing || current == stateConnected,
+		Direct:         route.Direct,
+		Problem:        problem,
+		ProblemMessage: message,
 	})
 }
 
@@ -443,7 +467,7 @@ func (s *Connection) serveAttempt(session context.Context) (connected time.Durat
 	err = s.serveDevice(ctx, device, through)
 	select {
 	case <-device.Done():
-		err = &deviceError{problem: problemNoTunnel, err: E.Cause(device.Err(), "device connection lost")}
+		err = &deviceError{problem: ProblemNoTunnel, err: E.Cause(device.Err(), "device connection lost")}
 	default:
 	}
 	return time.Since(start), err
@@ -458,7 +482,7 @@ func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device,
 		return err
 	}
 	if !device.HasService(display.Service) {
-		return &deviceError{problem: problemUnsupported, err: E.New("the device does not offer ", display.Service, " although its disk image is mounted")}
+		return &deviceError{problem: ProblemUnsupported, err: E.New("the device does not offer ", display.Service, " although its disk image is mounted")}
 	}
 	services := NewServices(device)
 	attachedCtx, detach := context.WithCancelCause(ctx)
@@ -481,17 +505,47 @@ func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device,
 }
 
 func (s *Connection) watch(ctx context.Context, device *coredevice.Device, through path) error {
+	if s.options.UseRemoted {
+		select {
+		case <-device.Done():
+			return E.Cause(device.Err(), "device connection lost")
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		}
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	local, remote := device.TransportAddr()
-	changes, err := netwatch.Watch(ctx)
-	if err != nil {
-		s.logger.Warn(E.Cause(err, "watch the routes"))
+	routed := local.IsValid() && remote.IsValid()
+	var (
+		changes <-chan struct{}
+		ticker  *time.Ticker
+		tick    <-chan time.Time
+	)
+	defer func() {
+		if ticker != nil {
+			ticker.Stop()
+		}
+	}()
+	startTicker := func() {
+		if ticker == nil {
+			ticker = time.NewTicker(routeCheckInterval)
+			tick = ticker.C
+		}
 	}
-	if s.routeChanged(local, remote) {
-		return errRerouted
+	if routed {
+		var err error
+		changes, err = netwatch.Watch(ctx)
+		if err != nil {
+			s.logger.Warn(E.Cause(err, "watch the routes"))
+			startTicker()
+		}
+		if s.routeChanged(local, remote) {
+			return errRerouted
+		}
 	}
 	for {
+		var requested bool
 		select {
 		case <-device.Done():
 			return E.Cause(device.Err(), "device connection lost")
@@ -500,19 +554,24 @@ func (s *Connection) watch(ctx context.Context, device *coredevice.Device, throu
 		case _, open := <-changes:
 			if !open {
 				changes = nil
+				startTicker()
 				continue
 			}
+		case <-tick:
 		case <-s.routeCheck:
+			requested = true
 		}
-		if s.routeChanged(local, remote) {
+		if routed && s.routeChanged(local, remote) {
 			return errRerouted
 		}
-		if err = through.reachable(ctx); err != nil {
-			if ctx.Err() != nil {
-				return context.Cause(ctx)
+		if requested && through.reachable != nil {
+			if err := through.reachable(ctx); err != nil {
+				if ctx.Err() != nil {
+					return context.Cause(ctx)
+				}
+				s.logger.Debug(E.Cause(err, "device route lost"))
+				return errRerouted
 			}
-			s.logger.Debug(E.Cause(err, "device route lost"))
-			return errRerouted
 		}
 	}
 }
@@ -523,9 +582,13 @@ func (s *Connection) routeChanged(local, remote netip.AddrPort) bool {
 		s.logger.Debug(E.Cause(err, "check device route to ", remote))
 		return true
 	}
-	current := M.AddrPortFromNet(conn.LocalAddr()).Addr().Unmap()
+	current := conn.LocalAddr().(*net.UDPAddr).AddrPort().Addr().Unmap()
 	_ = conn.Close()
-	if current == local.Addr().Unmap() {
+	expected := local.Addr().Unmap()
+	if expected.Zone() == "" {
+		current = current.WithZone("")
+	}
+	if current == expected {
 		return false
 	}
 	s.logger.Debug("device route changed from ", local.Addr(), " to ", current)

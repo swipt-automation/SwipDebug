@@ -30,22 +30,29 @@ final class DebugServer {
         let options = ServerOptions(
             diskImageDirectory: Bundle.main.url(forResource: "DeveloperDiskImage", withExtension: nil)!.path,
             appBundleID: Bundle.main.bundleIdentifier!,
+            hostName: Bundle.main.displayName,
+            useRemoted: UnsandboxedPlatform.hasRemotedAccess,
             grants: AppStore.shared.apps.map { Grant(bundleID: $0.app.bundleID, allowed: $0.app.isAllowed) })
         server = newServer(options, ServerEvents())!
-        device = DeviceConnection(server)
+        device = DeviceConnection(server, usesRemoted: UnsandboxedPlatform.hasRemotedAccess)
         advertiser.onDenied = {
             ErrorAlert.shared.report(.localNetworkDenied)
         }
     }
 
     func start() {
-        PairingStore.shared.onChange = { [weak self] record in
-            self?.applyPairingRecord(record)
-        }
         device.onAvailabilityChange = { [weak self] in
             self?.syncAvailability()
         }
-        applyPairingRecord(PairingStore.shared.record)
+        if UnsandboxedPlatform.hasRemotedAccess {
+            background.update()
+            syncAvailability()
+        } else {
+            PairingStore.shared.onChange = { [weak self] record in
+                self?.applyPairingRecord(record)
+            }
+            applyPairingRecord(PairingStore.shared.record)
+        }
         device.start()
         listen()
     }
@@ -88,7 +95,7 @@ final class DebugServer {
         Self.logger.notice("Listen again: \(message, privacy: .public)")
         service = nil
         syncAdvertising(isAvailable: device.unavailableReason == nil)
-        guard device.isActive || PairingStore.shared.isPaired else { return }
+        guard device.isActive || UnsandboxedPlatform.hasRemotedAccess || PairingStore.shared.isPaired else { return }
         if let listenedAt, ContinuousClock.now - listenedAt >= Self.stableListenerDuration {
             listenFailures = 0
             listenRetryDelay = Self.minListenRetryDelay

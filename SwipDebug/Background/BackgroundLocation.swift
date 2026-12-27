@@ -1,10 +1,17 @@
 import CoreLocation
 
 final class BackgroundLocation: NSObject {
+    private(set) var isUpdating = false {
+        didSet {
+            guard isUpdating != oldValue else { return }
+            onUpdatingChange?()
+        }
+    }
+
+    var onUpdatingChange: (() -> Void)?
     var onDenied: (() -> Void)?
 
     private let manager = CLLocationManager()
-    private var isUpdating = false
     private var isWanted = false
     private var isDenialReported = false
 

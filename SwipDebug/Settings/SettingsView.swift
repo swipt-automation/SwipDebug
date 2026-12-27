@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/SwipDebug")!
 
+    @State private var confirmingUnpair = false
+
     var body: some View {
         Form {
             Section {
@@ -16,6 +18,30 @@ struct SettingsView: View {
                         BackgroundView()
                     } label: {
                         Label("Background Service", systemImage: "arrow.clockwise.circle")
+                    }
+                }
+            }
+            if !UnsandboxedPlatform.hasRemotedAccess {
+                Section("Pairing") {
+                    NavigationLink {
+                        PairingSetupView(isStandalone: false)
+                    } label: {
+                        Label("Pair Again", systemImage: "link")
+                    }
+                    Button(role: .destructive) {
+                        confirmingUnpair = true
+                    } label: {
+                        Label {
+                            Text("Unpair")
+                        } icon: {
+                            Image(systemName: "trash")
+                                .foregroundStyle(.red)
+                        }
+                    }
+                    .confirmationDialog("Unpair?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
+                        Button("Unpair", role: .destructive) {
+                            PairingStore.shared.clear()
+                        }
                     }
                 }
             }
