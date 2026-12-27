@@ -14,17 +14,16 @@ final class DebugServer {
     private static let stableListenerDuration: Duration = .seconds(10)
 
     let device: DeviceConnection
+    let background = BackgroundService()
 
     private let server: Server
     private let advertiser = BonjourAdvertiser(interface: kDNSServiceInterfaceIndexLocalOnly)
-    private let background = BackgroundService()
     private var service: BonjourService?
     private var advertisedPort: UInt16?
     private var listenRetryTask: Task<Void, Never>?
     private var listenRetryDelay = DebugServer.minListenRetryDelay
     private var listenFailures = 0
     private var listenedAt: ContinuousClock.Instant?
-    private var isActive = false
 
     private init() {
         setLogHandler(ServerLog(), LogLevelDebug)
@@ -41,20 +40,19 @@ final class DebugServer {
 
     func start() {
         PairingStore.shared.onChange = { [weak self] record in
-            self?.device.pairingRecordChanged(record)
+            self?.applyPairingRecord(record)
         }
-        device.onChange = { [weak self] in
-            self?.sync()
+        device.onAvailabilityChange = { [weak self] in
+            self?.syncAvailability()
         }
-        device.start(pairingRecord: PairingStore.shared.record)
-        sync()
+        applyPairingRecord(PairingStore.shared.record)
+        device.start()
         listen()
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
-        let wasActive = isActive
-        isActive = phase == .active
-        device.isActive = isActive
+        let wasActive = device.isActive
+        device.isActive = phase == .active
         switch phase {
         case .active:
             server.setScenePhase(SceneActive)
@@ -66,7 +64,6 @@ final class DebugServer {
         default:
             server.setScenePhase(SceneBackground)
         }
-        sync()
     }
 
     func setAllowed(_ app: AuthorizedApp, _ isAllowed: Bool) {
@@ -91,7 +88,7 @@ final class DebugServer {
         Self.logger.notice("Listen again: \(message, privacy: .public)")
         service = nil
         syncAdvertising(isAvailable: device.unavailableReason == nil)
-        guard isActive || (PairingStore.shared.isPaired && BackgroundSettings.shared.isEnabled) else { return }
+        guard device.isActive || PairingStore.shared.isPaired else { return }
         if let listenedAt, ContinuousClock.now - listenedAt >= Self.stableListenerDuration {
             listenFailures = 0
             listenRetryDelay = Self.minListenRetryDelay
@@ -140,12 +137,15 @@ final class DebugServer {
         }
     }
 
-    private func sync() {
-        let isPaired = PairingStore.shared.isPaired
+    private func applyPairingRecord(_ record: PairingRecord?) {
+        device.setPairingRecord(record)
+        background.update()
+        syncAvailability()
+    }
+
+    private func syncAvailability() {
         let reason = device.unavailableReason
         server.setUnavailable(reason ?? "")
-        background.isNeeded = isPaired
-        device.isServing = isPaired
         syncAdvertising(isAvailable: reason == nil)
     }
 

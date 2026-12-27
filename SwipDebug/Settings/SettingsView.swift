@@ -11,10 +11,12 @@ struct SettingsView: View {
                 } label: {
                     Label("App", systemImage: "app")
                 }
-                NavigationLink {
-                    BackgroundView()
-                } label: {
-                    Label("Background Service", systemImage: "arrow.clockwise.circle")
+                if !UnsandboxedPlatform.isActive {
+                    NavigationLink {
+                        BackgroundView()
+                    } label: {
+                        Label("Background Service", systemImage: "arrow.clockwise.circle")
+                    }
                 }
             }
             Section("About") {

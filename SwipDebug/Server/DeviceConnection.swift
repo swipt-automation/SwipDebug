@@ -16,14 +16,7 @@ final class DeviceConnection {
     private(set) var usesCellular: Bool?
     private(set) var isDirect = false
 
-    @ObservationIgnored var onChange: (() -> Void)?
-
-    @ObservationIgnored var isServing = false {
-        didSet {
-            guard isServing != oldValue else { return }
-            updateBrowsing()
-        }
-    }
+    @ObservationIgnored var onAvailabilityChange: (() -> Void)?
 
     @ObservationIgnored var isActive = false {
         didSet {
@@ -70,8 +63,7 @@ final class DeviceConnection {
         return nil
     }
 
-    func start(pairingRecord: PairingRecord?) {
-        applyPairingRecord(pairingRecord)
+    func start() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             // availableInterfaces starts with the direct interface, while usesInterfaceType
             // also matches the fallback interface (Network 26B131,
@@ -88,16 +80,24 @@ final class DeviceConnection {
                 self.server.checkRoute()
                 self.probe()
                 if self.unavailableReason != wasUnavailable {
-                    self.onChange?()
+                    self.onAvailabilityChange?()
                 }
             }
         }
         pathMonitor.start(queue: .main)
     }
 
-    func pairingRecordChanged(_ record: PairingRecord?) {
-        applyPairingRecord(record)
-        onChange?()
+    func setPairingRecord(_ record: PairingRecord?) {
+        isPaired = record != nil
+        server.setPairingRecord(record)
+        remotePairing.pairingRecord = record
+        if !isPaired {
+            isFound = nil
+            isDirect = false
+            isAttached = false
+        }
+        updateBrowsing()
+        probe()
     }
 
     func update(_ status: DeviceStatus) {
@@ -120,21 +120,8 @@ final class DeviceConnection {
             probe()
         }
         if unavailableReason != wasUnavailable {
-            onChange?()
+            onAvailabilityChange?()
         }
-    }
-
-    private func applyPairingRecord(_ record: PairingRecord?) {
-        isPaired = record != nil
-        server.setPairingRecord(record)
-        remotePairing.pairingRecord = record
-        if !isPaired {
-            isFound = nil
-            isDirect = false
-            isAttached = false
-        }
-        updateBrowsing()
-        probe()
     }
 
     private func found(direct: Bool) {
@@ -143,7 +130,7 @@ final class DeviceConnection {
     }
 
     private func updateBrowsing() {
-        remotePairing.isBrowsing = isPaired && !isCellularUnsupported && (isServing || isActive)
+        remotePairing.isBrowsing = isPaired && !isCellularUnsupported
     }
 
     private func probe() {
@@ -160,7 +147,7 @@ final class DeviceConnection {
                     found(direct: route.direct)
                     if unavailableReason != wasUnavailable {
                         updateBrowsing()
-                        onChange?()
+                        onAvailabilityChange?()
                     }
                     return
                 } catch {
@@ -170,7 +157,7 @@ final class DeviceConnection {
                     isDirect = false
                     if unavailableReason != wasUnavailable {
                         updateBrowsing()
-                        onChange?()
+                        onAvailabilityChange?()
                     }
                     let failure = error.localizedDescription
                     if failure != reportedFailure {

@@ -1,18 +1,33 @@
 import Foundation
+import Observation
 
+@Observable
 final class BackgroundService {
-    var isNeeded = false {
+    enum Mode: String, Codable {
+        case system
+        case location
+    }
+
+    private static let modeKey = "backgroundMode"
+
+    var mode: Mode {
         didSet {
-            guard isNeeded != oldValue else { return }
+            guard mode != oldValue else { return }
+            PreferenceStore.shared.set(mode, for: Self.modeKey)
             update()
         }
     }
 
     private let assertion = BackgroundAssertion()
     private let location = BackgroundLocation()
-    private let settings = BackgroundSettings.shared
 
     init() {
+        if UnsandboxedPlatform.isActive {
+            mode = .system
+        } else {
+            let preferred = PreferenceStore.shared.value(Mode.self, for: Self.modeKey) ?? .system
+            mode = preferred == .system && !BackgroundAssertion.isSupported ? .location : preferred
+        }
         assertion.onFailure = { error in
             ErrorAlert.shared.report(String(localized: "Couldn’t Run in the Background"), error: error)
         }
@@ -22,25 +37,22 @@ final class BackgroundService {
                     permissionDenied: String(localized: "No Location Access"),
                     reason: String(localized: "SwipDebug uses the location service only to stay running in the background.")))
         }
-        settings.onChange = { [weak self] in
-            self?.update()
-        }
     }
 
-    private func update() {
-        let mode = isNeeded && settings.isEnabled ? settings.mode : nil
-        if mode != nil {
-            ErrorAlert.shared.prepareNotifications()
-        }
-        if mode == .system {
-            assertion.start()
-        } else {
+    func update() {
+        guard PairingStore.shared.isPaired else {
             assertion.stop()
-        }
-        if mode == .location {
-            location.start()
-        } else {
             location.stop()
+            return
+        }
+        ErrorAlert.shared.prepareNotifications()
+        switch mode {
+        case .system:
+            location.stop()
+            assertion.start()
+        case .location:
+            assertion.stop()
+            location.start()
         }
     }
 }
