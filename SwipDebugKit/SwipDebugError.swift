@@ -4,7 +4,6 @@ public enum SwipDebugError: Error, Equatable, Sendable {
     case notInstalled
     case notRunning
     case openFailed
-    case notInForeground
     case localNetworkDenied
     case unverifiable
     case notAuthorized
@@ -26,8 +25,6 @@ extension SwipDebugError: LocalizedError {
             String(localized: "SwipDebug isn’t running.", bundle: .module)
         case .openFailed:
             String(localized: "iOS couldn’t open SwipDebug.", bundle: .module)
-        case .notInForeground:
-            String(localized: "This app needs to be open to connect to SwipDebug.", bundle: .module)
         case .localNetworkDenied:
             String(localized: "This app isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.", bundle: .module)
         case .unverifiable:
@@ -46,8 +43,8 @@ extension SwipDebugError: LocalizedError {
             String(localized: "This resource is already in use.", bundle: .module)
         case .notReady(let reason):
             reason
-        case .unavailable:
-            String(localized: "SwipDebug can’t connect to this device.", bundle: .module)
+        case .unavailable(let diagnostics):
+            diagnostics.isEmpty ? String(localized: "The SwipDebug request failed.", bundle: .module) : diagnostics
         }
     }
 }

@@ -4031,316 +4031,6 @@
         }
       }
     },
-    "SwipDebug can’t connect to this device." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يتعذر على SwipDebug الاتصال بهذا الجهاز."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug не може да се свърже с това устройство."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug এই ডিভাইসের সাথে কানেক্ট করতে পারছে না।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’app SwipDebug no es pot connectar a aquest dispositiu."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikace SwipDebug se nemůže připojit k tomuto zařízení."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug kan ikke oprette forbindelse til denne enhed."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug kann sich nicht mit diesem Gerät verbinden."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το SwipDebug δεν μπορεί να συνδεθεί σε αυτήν τη συσκευή."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug no puede conectarse a este dispositivo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug no puede conectarse a este dispositivo."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug نمی‌تواند به این دستگاه متصل شود."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ei voi muodostaa yhteyttä tähän laitteeseen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ne peut pas se connecter à cet appareil."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’app SwipDebug ne peut pas se connecter à cet appareil."
-          }
-        },
-        "gu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug આ ડિવાઇસ સાથે કનેક્ટ થઈ શકતું નથી."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏SwipDebug לא יכול להתחבר למכשיר הזה."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug इस डिवाइस से कनेक्ट नहीं हो सकता।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacija SwipDebug ne može se povezati s ovim uređajem."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A SwipDebug nem tud csatlakozni ehhez az eszközhöz."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug tidak dapat terhubung ke perangkat ini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug non può connettersi a questo dispositivo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebugはこのデバイスに接続できません。"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug осы құрылғыға қосыла алмайды."
-          }
-        },
-        "kn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ಆ್ಯಪ್‌ಗೆ ಈ ಸಾಧನಕ್ಕೆ ಕನೆಕ್ಟ್ ಆಗಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug가 이 기기에 연결할 수 없습니다."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„SwipDebug” negali prisijungti prie šio įrenginio."
-          }
-        },
-        "ml" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug-ന് ഈ ഡിവൈസിലേക്ക് കണക്റ്റ് ചെയ്യാനാകുന്നില്ല."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug या डिव्हाइसशी कनेक्ट होऊ शकत नाही."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug tidak dapat menyambung ke peranti ini."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug kan ikke koble til denne enheten."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug kan geen verbinding maken met dit apparaat."
-          }
-        },
-        "or" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ଏହି ଡିଭାଇସ୍ ସହ ସଂଯୋଗ କରିପାରୁନାହିଁ।"
-          }
-        },
-        "pa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ਇਸ ਡਿਵਾਈਸ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਕਰ ਸਕਦੀ।"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacja SwipDebug nie może połączyć się z tym urządzeniem."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O SwipDebug não consegue se conectar a este dispositivo."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O SwipDebug não consegue ligar-se a este dispositivo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplicația SwipDebug nu se poate conecta la acest dispozitiv."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложению SwipDebug не удается подключиться к этому устройству."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apka SwipDebug sa nemôže pripojiť k tomuto zariadeniu."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacija SwipDebug se ne more povezati s to napravo."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug kan inte ansluta till den här enheten."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebugஆல் இந்தச் சாதனத்துடன் இணைய முடியவில்லை."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ఈ డివైజ్‌కు కనెక్ట్ కాలేకపోతోంది."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ไม่สามารถเชื่อมต่อกับอุปกรณ์นี้ได้"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug bu aygıta bağlanamıyor."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Програмі SwipDebug не вдається підключитися до цього пристрою."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏SwipDebug اس ڈیوائس سے کنکٹ نہیں ہو سکتا۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug không thể kết nối với thiết bị này."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug 无法连接此设备。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug 無法連線至此裝置。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug 無法連線至此裝置。"
-          }
-        }
-      }
-    },
     "SwipDebug can’t verify this app." : {
       "localizations" : {
         "ar" : {
@@ -5891,6 +5581,316 @@
         }
       }
     },
+    "The SwipDebug request failed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل طلب SwipDebug."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заявката към SwipDebug беше неуспешна."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug-এর অনুরোধ ব্যর্থ হয়েছে।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sol·licitud a l’app SwipDebug ha fallat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádost aplikaci SwipDebug se nezdařila."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmodningen til SwipDebug mislykkedes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anfrage an SwipDebug ist fehlgeschlagen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το αίτημα προς το SwipDebug απέτυχε."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud a SwipDebug ha fallado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud a SwipDebug falló."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درخواست از SwipDebug ناموفق بود."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug-pyyntö epäonnistui."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demande adressée à SwipDebug a échoué."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demande adressée à l’app SwipDebug a échoué."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebugની વિનંતી નિષ્ફળ થઈ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הבקשה ל-SwipDebug נכשלה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug का अनुरोध विफल रहा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahtjev aplikaciji SwipDebug nije uspio."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A SwipDebug appnak küldött kérés sikertelen volt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan ke SwipDebug gagal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La richiesta a SwipDebug non è riuscita."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebugへの要求に失敗しました。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug қолданбасына жіберілген сұрау орындалмады."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ಆ್ಯಪ್‌ನ ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 요청에 실패했습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„SwipDebug” užklausa nepavyko."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug അഭ്യർത്ഥന പരാജയപ്പെട്ടു."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ची विनंती अयशस्वी झाली."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan kepada SwipDebug gagal."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forespørselen til SwipDebug mislyktes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het verzoek aan SwipDebug is mislukt."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ଅନୁରୋଧ ବିଫଳ ହେଲା।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug ਦੀ ਬੇਨਤੀ ਅਸਫਲ ਰਹੀ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Żądanie do aplikacji SwipDebug nie powiodło się."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A solicitação ao SwipDebug falhou."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O pedido ao SwipDebug falhou."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitarea către aplicația SwipDebug nu a reușit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось выполнить запрос к SwipDebug."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žiadosť apke SwipDebug zlyhala."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahteva aplikaciji SwipDebug ni uspela."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran till SwipDebug misslyckades."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug கோரிக்கை தோல்வியடைந்தது."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug అభ్యర్థన విఫలమైంది."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำขอ SwipDebug ล้มเหลว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug isteği başarısız oldu."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося виконати запит до SwipDebug."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏SwipDebug کی درخواست ناکام ہو گئی۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu đến SwipDebug không thành công."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 请求失败。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 要求失敗。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwipDebug 要求失敗。"
+          }
+        }
+      }
+    },
     "This app isn’t allowed to use SwipDebug." : {
       "localizations" : {
         "ar" : {
@@ -6817,316 +6817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 App 未獲准使用本地網絡。請在「設定」>「私隱與保安」>「本地網絡」中允許。"
-          }
-        }
-      }
-    },
-    "This app needs to be open to connect to SwipDebug." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يجب أن يكون هذا التطبيق مفتوحًا للاتصال بتطبيق SwipDebug."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Това приложение трябва да е отворено, за да се свърже със SwipDebug."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug-এর সাথে কানেক্ট করতে এই অ্যাপটি খোলা থাকা প্রয়োজন।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquesta app ha d’estar oberta per connectar-se a l’app SwipDebug."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby se tato aplikace mohla připojit k aplikaci SwipDebug, musí být otevřená."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denne app skal være åben for at oprette forbindelse til SwipDebug."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese App muss geöffnet sein, um sich mit SwipDebug zu verbinden."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αυτή η εφαρμογή πρέπει να είναι ανοιχτή για να συνδεθεί στο SwipDebug."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta app debe estar abierta para conectarse a SwipDebug."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta app debe estar abierta para conectarse a SwipDebug."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "برای اتصال به SwipDebug، این برنامه باید باز باشد."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tämän apin on oltava avoinna, jotta se voi muodostaa yhteyden SwipDebugiin."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette app doit être ouverte pour se connecter à SwipDebug."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette app doit être ouverte pour se connecter à l’app SwipDebug."
-          }
-        },
-        "gu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug સાથે કનેક્ટ થવા માટે આ ઍપ ખુલ્લી હોવી જરૂરી છે."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "היישום הזה צריך להיות פתוח כדי להתחבר ל-SwipDebug."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug से कनेक्ट होने के लिए इस ऐप का खुला होना ज़रूरी है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ova aplikacija mora biti otvorena kako bi se povezala s aplikacijom SwipDebug."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ennek az appnak nyitva kell lennie ahhoz, hogy csatlakozhasson a SwipDebug apphoz."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App ini harus dibuka agar dapat terhubung ke SwipDebug."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questa app deve essere aperta per connettersi a SwipDebug."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebugに接続するには、このアプリを開いている必要があります。"
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug қолданбасына қосылу үшін осы қолданба ашық тұруы керек."
-          }
-        },
-        "kn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ಆ್ಯಪ್‌ಗೆ ಕನೆಕ್ಟ್ ಆಗಲು ಈ ಆ್ಯಪ್ ತೆರೆದಿರಬೇಕು."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug에 연결하려면 이 앱이 열려 있어야 합니다."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kad prisijungtų prie „SwipDebug”, ši programa turi būti atidaryta."
-          }
-        },
-        "ml" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug-ലേക്ക് കണക്റ്റ് ചെയ്യാൻ ഈ ആപ്പ് തുറന്നിരിക്കണം."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug शी कनेक्ट होण्यासाठी हे ॲप उघडे असणे आवश्यक आहे."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App ini perlu dibuka untuk menyambung ke SwipDebug."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denne appen må være åpen for å koble til SwipDebug."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze app moet geopend zijn om verbinding te maken met SwipDebug."
-          }
-        },
-        "or" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ସହ ସଂଯୋଗ କରିବା ପାଇଁ ଏହି ଆପ୍ ଖୋଲା ରହିବା ଆବଶ୍ୟକ।"
-          }
-        },
-        "pa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug ਨਾਲ ਕਨੈਕਟ ਕਰਨ ਲਈ ਇਸ ਐਪ ਦਾ ਖੁੱਲ੍ਹਾ ਹੋਣਾ ਲੋੜੀਂਦਾ ਹੈ।"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta aplikacja musi być otwarta, aby połączyć się z aplikacją SwipDebug."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este app precisa estar aberto para se conectar ao SwipDebug."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta aplicação tem de estar aberta para se ligar ao SwipDebug."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Această aplicație trebuie să fie deschisă pentru a se conecta la SwipDebug."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы подключиться к SwipDebug, это приложение должно быть открыто."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Táto apka musí byť otvorená, aby sa mohla pripojiť k apke SwipDebug."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta aplikacija mora biti odprta, da se lahko poveže z aplikacijo SwipDebug."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den här appen måste vara öppen för att ansluta till SwipDebug."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug உடன் இணைய இந்த ஆப் திறந்திருக்க வேண்டும்."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebugకు కనెక్ట్ కావడానికి ఈ యాప్ తెరిచి ఉండాలి."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ต้องเปิดแอปนี้อยู่เพื่อเชื่อมต่อกับ SwipDebug"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SwipDebug’a bağlanmak için bu uygulamanın açık olması gerekir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб підключитися до SwipDebug, ця програма має бути відкрита."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏SwipDebug سے کنکٹ ہونے کے لیے اس ایپ کا کھلا ہونا ضروری ہے۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ứng dụng này cần được mở để kết nối với SwipDebug."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 App 需要处于打开状态才能连接 SwipDebug。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 App 必須開啟才能連線至 SwipDebug。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 App 必須開啟才能連線至 SwipDebug。"
           }
         }
       }

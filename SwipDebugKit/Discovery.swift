@@ -29,11 +29,7 @@ enum Discovery {
         let browser = Browser()
         browser.start()
         defer { browser.stop() }
-        do {
-            return try await browser.completion.value
-        } catch SwipDebugError.localNetworkDenied {
-            throw await HostApp.isInBackground ? SwipDebugError.notInForeground : .localNetworkDenied
-        }
+        return try await browser.completion.value
     }
 }
 
