@@ -6,6 +6,10 @@ import UserNotifications
 struct SwipDebugApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        CrashReporting.install()
+    }
+
     var body: some Scene {
         WindowGroup {
             HomeView()

@@ -5,13 +5,33 @@ import UniformTypeIdentifiers
 
 struct PairingSetupView: View {
     @State private var isPickingFile = false
+    @State private var hasCrashReports = false
 
     var body: some View {
-        Group {
-            if #available(iOS 27, *) {
-                SettingsPairingView(isPickingFile: $isPickingFile)
-            } else {
-                FilePairingView(isPickingFile: $isPickingFile)
+        NavigationStack {
+            Group {
+                if #available(iOS 27, *) {
+                    SettingsPairingView(isPickingFile: $isPickingFile)
+                } else {
+                    FilePairingView(isPickingFile: $isPickingFile)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if hasCrashReports {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink {
+                            CrashReportListView()
+                        } label: {
+                            Label("Crash Report", systemImage: "ladybug.fill")
+                        }
+                    }
+                }
+            }
+            .task {
+                hasCrashReports = await Task.detached(priority: .utility) {
+                    (try? listCrashReports().isEmpty) == false
+                }.value
             }
         }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.item]) { result in

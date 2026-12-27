@@ -7,6 +7,37 @@ nonisolated enum AppDatabase {
 
     static let shared = open()
 
+    static func authorizationSnapshot() throws -> Data? {
+        struct Authorization: Codable, FetchableRecord {
+            struct Connection: Codable, FetchableRecord {
+                let startedAt: Date
+                let services: [String]
+            }
+
+            let bundleID: String
+            let name: String
+            let isAllowed: Bool
+            let authorizedAt: Date
+            let connections: [Connection]
+        }
+
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        var configuration = Configuration()
+        configuration.readonly = true
+        let database = try DatabaseQueue(path: url.path, configuration: configuration)
+        let records = try database.read { db in
+            try AppHistory.all
+                .select(Column("bundleID"), Column("name"), Column("isAllowed"), Column("authorizedAt"))
+                .asRequest(of: Authorization.self)
+                .fetchAll(db)
+        }
+        guard !records.isEmpty else { return nil }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(records)
+    }
+
     private static func open() -> DatabaseQueue {
         do {
             do {

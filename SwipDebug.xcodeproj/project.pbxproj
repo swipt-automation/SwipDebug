@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		5D0000000000000000000021 /* LibSwipDebug in Frameworks */ = {isa = PBXBuildFile; productRef = 5D00000000000000000000A2 /* LibSwipDebug */; };
 		5D0000000000000000000022 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 5D00000000000000000000A4 /* GRDB */; };
+		5D0000000000000000000023 /* CrashReporter in Frameworks */ = {isa = PBXBuildFile; productRef = 5D00000000000000000000A6 /* CrashReporter */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,6 +48,7 @@
 			files = (
 				5D0000000000000000000021 /* LibSwipDebug in Frameworks */,
 				5D0000000000000000000022 /* GRDB in Frameworks */,
+				5D0000000000000000000023 /* CrashReporter in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,6 +93,7 @@
 			packageProductDependencies = (
 				5D00000000000000000000A2 /* LibSwipDebug */,
 				5D00000000000000000000A4 /* GRDB */,
+				5D00000000000000000000A6 /* CrashReporter */,
 			);
 			productName = SwipDebug;
 			productReference = 5D0000000000000000000011 /* SwipDebug.app */;
@@ -173,6 +176,7 @@
 			packageReferences = (
 				5D00000000000000000000A1 /* XCLocalSwiftPackageReference "Frameworks/LibSwipDebug" */,
 				5D00000000000000000000A3 /* XCRemoteSwiftPackageReference "GRDB" */,
+				5D00000000000000000000A5 /* XCRemoteSwiftPackageReference "plcrashreporter" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5D0000000000000000000003 /* Products */;
@@ -447,6 +451,14 @@
 				minimumVersion = 7.11.1;
 			};
 		};
+		5D00000000000000000000A5 /* XCRemoteSwiftPackageReference "plcrashreporter" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/microsoft/plcrashreporter.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.12.2;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -458,6 +470,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5D00000000000000000000A3 /* XCRemoteSwiftPackageReference "GRDB" */;
 			productName = GRDB;
+		};
+		5D00000000000000000000A6 /* CrashReporter */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5D00000000000000000000A5 /* XCRemoteSwiftPackageReference "plcrashreporter" */;
+			productName = CrashReporter;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

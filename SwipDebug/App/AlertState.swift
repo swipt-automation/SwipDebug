@@ -13,7 +13,7 @@ struct AlertState {
     let actions: [Action]
     let isPermissionDenied: Bool
 
-    init(_ failure: String, message: String, retry: (() -> Void)? = nil) {
+    init(_ failure: String, message: String, retry: (() -> Void)? = nil, onDismiss: @escaping () -> Void = {}) {
         title = failure
         self.message = message
         isPermissionDenied = false
@@ -23,13 +23,14 @@ struct AlertState {
         }
         list.append(Action(label: String(localized: "Copy"), role: nil) {
             UIPasteboard.general.string = "\(failure)\n\(message)"
+            onDismiss()
         })
-        list.append(Action(label: String(localized: "OK"), role: .cancel))
+        list.append(Action(label: String(localized: "OK"), role: .cancel, perform: onDismiss))
         actions = list
     }
 
-    init(_ failure: String, error: any Error, retry: (() -> Void)? = nil) {
-        self.init(failure, message: error is any LocalizedError ? error.localizedDescription : String(describing: error), retry: retry)
+    init(_ failure: String, error: any Error, retry: (() -> Void)? = nil, onDismiss: @escaping () -> Void = {}) {
+        self.init(failure, message: error is any LocalizedError ? error.localizedDescription : String(describing: error), retry: retry, onDismiss: onDismiss)
     }
 
     init(permissionDenied title: String, reason: String) {
