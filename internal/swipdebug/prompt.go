@@ -58,13 +58,10 @@ func (s *Server) ask(ctx context.Context, bundleID, purpose string) error {
 }
 
 func (s *Server) prompt(ctx context.Context, app App, purpose string) (allowed bool, err error) {
-	arrival, arrived := context.WithTimeout(ctx, sceneTransition)
+	arrival, arrived := context.WithTimeoutCause(ctx, sceneTransition, E.New("timed out waiting for SwipDebug to leave the background"))
 	defer arrived()
 	if !s.awaitScenePhase(arrival, func(phase ScenePhase) bool { return phase != SceneBackground }) {
-		if ctx.Err() != nil {
-			return false, context.Cause(ctx)
-		}
-		return false, errLeft
+		return false, context.Cause(arrival)
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
