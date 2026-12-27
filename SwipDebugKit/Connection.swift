@@ -254,7 +254,6 @@ final class Connection: @unchecked Sendable {
         case "notDetermined": throw SwipDebugError.notAuthorized
         case "denied": throw SwipDebugError.denied
         case "canceled": throw SwipDebugError.canceled
-        case "notInForeground": throw SwipDebugError.notInForeground
         case "unverifiable": throw SwipDebugError.unverifiable
         case "serviceNotFound": throw SwipDebugError.serviceNotFound
         case "busy": throw SwipDebugError.busy
