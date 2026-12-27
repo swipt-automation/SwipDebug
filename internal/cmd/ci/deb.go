@@ -27,12 +27,13 @@ const maintainer = "nekohasekai <i@sekai.icu>"
 type debTarget struct {
 	architecture  string
 	installPrefix string
+	rootfsPrefix  string
 	assetName     string
 }
 
 var debTargets = []debTarget{
-	{"iphoneos-arm64", "/var/jb", "SwipDebug-iphoneos-arm64.deb"},
-	{"iphoneos-arm64e", "", "SwipDebug-iphoneos-arm64e.deb"},
+	{architecture: "iphoneos-arm64", installPrefix: "/var/jb", assetName: "SwipDebug-iphoneos-arm64.deb"},
+	{architecture: "iphoneos-arm64e", rootfsPrefix: "/rootfs", assetName: "SwipDebug-iphoneos-arm64e.deb"},
 }
 
 func packageDebs(appDir string, info map[string]any) error {
@@ -135,11 +136,23 @@ Description: %s
 		githubRepository(),
 		packageDescription,
 	)
+	// Dopamine refuses to jailbreak while an app in /var/containers/Bundle/Application has the
+	// CFBundleIdentifier of an app in the jailbreak's /Applications, reading each Info.plist from disk
+	// (Dopamine 5b1d2c1, Application/Dopamine/Jailbreak/DOJailbreaker.m:466-505). AltStore and
+	// SideStore install under a suffixed CFBundleIdentifier and keep the original one as
+	// ALTBundleIdentifier in Info.plist; MobileContainerManager records the installed identifier as
+	// MCMMetadataIdentifier in the container's binary .com.apple.mobile_container_manager.metadata.plist.
 	postinst := fmt.Sprintf(`#!/bin/sh
 if [ "$1" = configure ]; then
-	uicache -p %s
+	for app in %[1]s/private/var/containers/Bundle/Application/*/*.app; do
+		if LC_ALL=C grep -qsF "$(printf '%[2]s')%[3]s" "${app%%/*}/.com.apple.mobile_container_manager.metadata.plist"; then
+			uicache -u "$app"
+			rm -rf "${app%%/*}"
+		fi
+	done
+	uicache -p %[4]s
 fi
-`, installedApp)
+`, target.rootfsPrefix, binaryPlistStringMarker(len(bundleID)), bundleID, installedApp)
 	prerm := fmt.Sprintf(`#!/bin/sh
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
 	uicache -u %s
@@ -150,6 +163,13 @@ fi
 		{"postinst", 0o755, postinst},
 		{"prerm", 0o755, prerm},
 	}, data)
+}
+
+func binaryPlistStringMarker(length int) string {
+	if length < 15 {
+		return fmt.Sprintf(`\%03o`, 0x50|length)
+	}
+	return fmt.Sprintf(`_\020\%03o`, length)
 }
 
 type controlFile struct {

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -20,6 +21,7 @@ struct SwipDebugApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        guard !ProcessInfo.processInfo.isiOSAppOnMac else { return true }
         UnsandboxedPlatform.start()
         DebugServer.shared.start()
         return true

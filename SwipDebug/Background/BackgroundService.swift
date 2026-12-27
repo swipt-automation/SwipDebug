@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 @Observable
 final class BackgroundService {
@@ -21,6 +22,10 @@ final class BackgroundService {
     private let assertion = BackgroundAssertion()
     private let location = BackgroundLocation()
 
+    private var isNeeded: Bool {
+        UnsandboxedPlatform.hasRemotedAccess || PairingStore.shared.isPaired
+    }
+
     init() {
         if UnsandboxedPlatform.isActive {
             mode = .system
@@ -28,8 +33,14 @@ final class BackgroundService {
             let preferred = PreferenceStore.shared.value(Mode.self, for: Self.modeKey) ?? .system
             mode = preferred == .system && !BackgroundAssertion.isSupported ? .location : preferred
         }
+        assertion.onActiveChange = { [weak self] in
+            self?.updateIdleTimer()
+        }
         assertion.onFailure = { error in
             ErrorAlert.shared.report(String(localized: "Couldn’t Run in the Background"), error: error)
+        }
+        location.onUpdatingChange = { [weak self] in
+            self?.updateIdleTimer()
         }
         location.onDenied = {
             ErrorAlert.shared.report(
@@ -40,9 +51,10 @@ final class BackgroundService {
     }
 
     func update() {
-        guard PairingStore.shared.isPaired else {
+        guard isNeeded else {
             assertion.stop()
             location.stop()
+            updateIdleTimer()
             return
         }
         ErrorAlert.shared.prepareNotifications()
@@ -54,5 +66,10 @@ final class BackgroundService {
             assertion.stop()
             location.start()
         }
+        updateIdleTimer()
+    }
+
+    private func updateIdleTimer() {
+        UIApplication.shared.isIdleTimerDisabled = isNeeded && !assertion.isActive && !location.isUpdating
     }
 }

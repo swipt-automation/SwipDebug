@@ -83,6 +83,7 @@ final class BonjourAdvertiser {
     }
 
     private func registered(_ errorCode: DNSServiceErrorType) {
+        guard reference != nil else { return }
         guard errorCode != kDNSServiceErr_NoError else {
             retryDelay = Self.minRetryDelay
             isDenialReported = false

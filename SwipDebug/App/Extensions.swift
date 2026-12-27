@@ -8,6 +8,12 @@ extension Logger {
     }
 }
 
+extension Bundle {
+    nonisolated var displayName: String {
+        object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "SwipDebug"
+    }
+}
+
 extension UIDevice {
     static var isPad: Bool { current.userInterfaceIdiom == .pad }
 }

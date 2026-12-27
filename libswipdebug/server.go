@@ -17,6 +17,16 @@ const (
 	SceneActive     = int32(swipdebug.SceneActive)
 )
 
+const (
+	DeviceProblemNone             = int32(device.ProblemNone)
+	DeviceProblemPairingRejected  = int32(device.ProblemPairingRejected)
+	DeviceProblemDeveloperModeOff = int32(device.ProblemDeveloperModeOff)
+	DeviceProblemNoDiskImage      = int32(device.ProblemNoDiskImage)
+	DeviceProblemDiskImage        = int32(device.ProblemDiskImage)
+	DeviceProblemUnsupported      = int32(device.ProblemUnsupported)
+	DeviceProblemLoopbackAddress  = int32(device.ProblemLoopbackAddress)
+)
+
 func UnavailableTXTRecord() []byte {
 	return swipdebug.UnavailableTXTRecord
 }
@@ -24,6 +34,8 @@ func UnavailableTXTRecord() []byte {
 type ServerOptions struct {
 	DiskImageDirectory string
 	AppBundleID        string
+	HostName           string
+	UseRemoted         bool
 	Grants             []Grant
 }
 
@@ -50,9 +62,10 @@ type Route struct {
 }
 
 type DeviceStatus struct {
-	Attached        bool
-	Direct          bool
-	PairingRejected bool
+	Attached       bool
+	Direct         bool
+	Problem        int32
+	ProblemMessage string
 }
 
 type ServerHandler interface {
@@ -60,6 +73,7 @@ type ServerHandler interface {
 	ShowBackdrop(ctx context.Context, image []byte) error
 	StatusChanged(status DeviceStatus)
 	SaveGrant(app ClientApp, grant Grant) error
+	SavePairingRecord(ctx context.Context, record *PairingRecord) error
 	ServiceUsed(id string, bundleID string, name string)
 	ListenFailed(message string)
 }
@@ -73,8 +87,22 @@ type Server struct {
 func NewServer(options ServerOptions, handler ServerHandler) *Server {
 	connection := device.New(device.Options{
 		DiskImageDirectory: options.DiskImageDirectory,
+		HostName:           options.HostName,
+		UseRemoted:         options.UseRemoted,
 		StatusChanged: func(status device.Status) {
-			handler.StatusChanged(DeviceStatus(status))
+			handler.StatusChanged(DeviceStatus{
+				Attached:       status.Attached,
+				Direct:         status.Direct,
+				Problem:        int32(status.Problem),
+				ProblemMessage: status.ProblemMessage,
+			})
+		},
+		SavePairingRecord: func(ctx context.Context, record *device.PairingRecord) error {
+			data, err := record.Remote.Marshal()
+			if err != nil {
+				return err
+			}
+			return handler.SavePairingRecord(ctx, &PairingRecord{data: data, record: record})
 		},
 		Logger: log.New("device"),
 	})
@@ -141,6 +169,10 @@ func (s *Server) SetRemotePairingPort(port uint16) {
 
 func (s *Server) CheckRoute() {
 	s.connection.CheckRoute()
+}
+
+func (s *Server) ClearFailure() {
+	s.connection.ClearFailure()
 }
 
 func (s *Server) FindRoute(ctx context.Context) (Route, error) {

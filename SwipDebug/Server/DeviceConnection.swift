@@ -14,7 +14,8 @@ final class DeviceConnection {
 
     private(set) var isFound: Bool?
     private(set) var usesCellular: Bool?
-    private(set) var isDirect = false
+    private(set) var isDirect: Bool
+    private(set) var problem: DeviceProblem?
 
     @ObservationIgnored var onAvailabilityChange: (() -> Void)?
 
@@ -27,14 +28,21 @@ final class DeviceConnection {
     }
 
     @ObservationIgnored private let server: Server
+    @ObservationIgnored private let usesRemoted: Bool
     @ObservationIgnored private let remotePairing = RemotePairingBrowser()
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     @ObservationIgnored private var probeTask: Task<Void, Never>?
-    @ObservationIgnored private var isPaired = false
+    @ObservationIgnored private var isPaired: Bool
     @ObservationIgnored private var isAttached = false
 
-    init(_ server: Server) {
+    init(_ server: Server, usesRemoted: Bool = false) {
         self.server = server
+        self.usesRemoted = usesRemoted
+        isPaired = usesRemoted
+        isDirect = usesRemoted
+        if usesRemoted {
+            isFound = true
+        }
         remotePairing.onPortChange = { [weak self] port in
             server.setRemotePairingPort(port)
             self?.probe()
@@ -42,20 +50,23 @@ final class DeviceConnection {
     }
 
     var isCellularUnsupported: Bool {
-        usesCellular == true && !isDirect
+        !usesRemoted && usesCellular == true && !isDirect
     }
 
     var isChecked: Bool {
-        usesCellular != nil && (isCellularUnsupported || isFound != nil)
+        usesRemoted || (usesCellular != nil && isFound != nil)
     }
 
     var needsSetup: Bool {
-        isPaired && (isCellularUnsupported || isFound == false)
+        problem != nil || (!usesRemoted && isPaired && (isCellularUnsupported || isFound == false))
     }
 
     var unavailableReason: String? {
-        if !isPaired {
+        if !usesRemoted, !isPaired {
             return String(localized: "Pair this device in SwipDebug first.")
+        }
+        if let problem {
+            return problem.unavailableReason
         }
         if isCellularUnsupported {
             return Self.cellularUnavailableMessage
@@ -64,6 +75,7 @@ final class DeviceConnection {
     }
 
     func start() {
+        guard !usesRemoted else { return }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             // availableInterfaces starts with the direct interface, while usesInterfaceType
             // also matches the fallback interface (Network 26B131,
@@ -73,8 +85,9 @@ final class DeviceConnection {
                 guard let self else { return }
                 let wasUnavailable = self.unavailableReason
                 self.usesCellular = usesCellular
-                if usesCellular, !self.isAttached {
-                    self.isDirect = false
+                if self.problem?.kind == .loopbackAddress {
+                    self.problem = nil
+                    self.server.clearFailure()
                 }
                 self.updateBrowsing()
                 self.server.checkRoute()
@@ -88,20 +101,38 @@ final class DeviceConnection {
     }
 
     func setPairingRecord(_ record: PairingRecord?) {
+        guard !usesRemoted else { return }
         isPaired = record != nil
+        problem = nil
         server.setPairingRecord(record)
         remotePairing.pairingRecord = record
         if !isPaired {
             isFound = nil
             isDirect = false
             isAttached = false
+        } else if !isAttached {
+            isDirect = false
         }
         updateBrowsing()
         probe()
     }
 
+    func retry() {
+        guard problem != nil else { return }
+        let wasUnavailable = unavailableReason
+        problem = nil
+        server.clearFailure()
+        if !usesRemoted, unavailableReason != wasUnavailable {
+            updateBrowsing()
+        }
+        if unavailableReason != wasUnavailable {
+            onAvailabilityChange?()
+        }
+        probe()
+    }
+
     func update(_ status: DeviceStatus) {
-        if status.pairingRejected {
+        if status.problem == DeviceProblemPairingRejected, !usesRemoted {
             PairingStore.shared.clear()
             return
         }
@@ -109,15 +140,20 @@ final class DeviceConnection {
         let wasUnavailable = unavailableReason
         isAttached = status.attached
         if isAttached {
-            found(direct: status.direct)
-        } else if wasAttached {
-            isDirect = false
+            problem = nil
+            if !usesRemoted {
+                found(direct: status.direct)
+            }
+        } else if let next = DeviceProblem(code: status.problem, message: status.problemMessage) {
+            problem = next
         }
-        if isAttached != wasAttached || unavailableReason != wasUnavailable {
-            updateBrowsing()
-        }
-        if isAttached != wasAttached {
-            probe()
+        if !usesRemoted {
+            if isAttached != wasAttached || unavailableReason != wasUnavailable {
+                updateBrowsing()
+            }
+            if isAttached != wasAttached {
+                probe()
+            }
         }
         if unavailableReason != wasUnavailable {
             onAvailabilityChange?()
@@ -130,13 +166,14 @@ final class DeviceConnection {
     }
 
     private func updateBrowsing() {
-        remotePairing.isBrowsing = isPaired && !isCellularUnsupported
+        remotePairing.isBrowsing = !usesRemoted && isPaired && !isCellularUnsupported
     }
 
     private func probe() {
         probeTask?.cancel()
         probeTask = nil
-        guard isPaired, isActive, !isAttached, usesCellular != nil, !isCellularUnsupported else { return }
+        guard !usesRemoted, isPaired, !isAttached, usesCellular != nil else { return }
+        guard isActive || usesCellular == true else { return }
         probeTask = Task {
             var reportedFailure: String?
             while !Task.isCancelled {
@@ -149,7 +186,10 @@ final class DeviceConnection {
                         updateBrowsing()
                         onAvailabilityChange?()
                     }
-                    return
+                    if !isActive || !isCellularUnsupported {
+                        return
+                    }
+                    reportedFailure = nil
                 } catch {
                     guard !Task.isCancelled else { return }
                     let wasUnavailable = unavailableReason
@@ -164,6 +204,9 @@ final class DeviceConnection {
                         Self.logger.notice("Look for the device: \(failure, privacy: .public)")
                     }
                     reportedFailure = failure
+                    if !isActive {
+                        return
+                    }
                 }
                 try? await Task.sleep(for: .seconds(2))
             }

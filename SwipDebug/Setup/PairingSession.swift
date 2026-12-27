@@ -10,7 +10,7 @@ final class PairingSession {
 
     private(set) var isInProgress = false
 
-    let hostName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as! String
+    let hostName = Bundle.main.displayName
 
     @ObservationIgnored private let advertiser = BonjourAdvertiser(interface: UInt32(kDNSServiceInterfaceIndexAny))
     @ObservationIgnored private var responder: PairingResponder?
@@ -93,6 +93,7 @@ final class PairingSession {
             guard let self else { return }
             endBackgroundTask()
             if continuedTask?.isRunning != true {
+                guard isInProgress, UIApplication.shared.applicationState == .background else { return }
                 fail(MessageError(String(localized: "SwipDebug couldn’t keep waiting for Settings in the background.")))
             }
         }

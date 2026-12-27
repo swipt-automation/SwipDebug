@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 private enum HomeTab: Hashable {
@@ -6,17 +7,28 @@ private enum HomeTab: Hashable {
 }
 
 struct HomeView: View {
+    var body: some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            PlatformUnsupportedView()
+        } else {
+            SupportedHomeView()
+        }
+    }
+}
+
+private struct SupportedHomeView: View {
     @State private var selection: HomeTab = .apps
     @State private var isSetupDismissed = false
+    @State private var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
 
     private let server = DebugServer.shared
-    private let pairing = PairingStore.shared
 
     var body: some View {
-        let isShowingSetup = pairing.isPaired && server.device.isChecked && server.device.needsSetup && !isSetupDismissed
+        let isReady = UnsandboxedPlatform.hasRemotedAccess || PairingStore.shared.isPaired
+        let isShowingSetup = isReady && server.device.isChecked && server.device.needsSetup && !isSetupDismissed
         Group {
-            if !pairing.isPaired {
+            if !isReady {
                 PairingSetupView()
             } else if !server.device.isChecked {
                 ProgressView()
@@ -43,7 +55,20 @@ struct HomeView: View {
                 isSetupDismissed = false
             }
         }
-        .onChange(of: scenePhase, initial: true) { server.scenePhaseChanged(scenePhase) }
+        .onChange(of: server.device.problem) {
+            if server.device.problem != nil {
+                isSetupDismissed = false
+            }
+        }
+        .onChange(of: scenePhase, initial: true) { _, newPhase in
+            if newPhase == .background {
+                wasBackgrounded = true
+            } else if newPhase == .active, wasBackgrounded {
+                wasBackgrounded = false
+                isSetupDismissed = false
+            }
+            server.scenePhaseChanged(newPhase)
+        }
         .errorAlert(isActive: !isShowingSetup)
     }
 
