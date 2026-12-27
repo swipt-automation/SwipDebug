@@ -27,8 +27,8 @@ jobs:
           source .github/github.sh
           retry gh release download nightly -D build --clobber \
             -p SwipDebug.ipa -p SwipDebug.tipa -p SwipDebug-iphoneos-arm64.deb -p SwipDebug-iphoneos-arm64e.deb \
-            -p SwipDebug-iOS.dSYMs.zip -p metadata.json -p icon.png
-          if [ "$(jq .build build/metadata.json)" != "$(git tag -l --format='%(contents:subject)' nightly)" ]; then
+            -p SwipDebug-iOS.dSYMs.zip -p metadata.json
+          if [ "$(jq .build build/metadata.json)" != "$(nightly_build)" ]; then
             echo "nightly was updated during the release, run it again" >&2
             exit 1
           fi
@@ -49,6 +49,6 @@ jobs:
           go run ./internal/cmd/ci metadata
           retry gh release create "$VERSION" --draft --target "$(git rev-parse HEAD)" --title "$VERSION" --notes "$NOTES" \
             build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-            build/SwipDebug-iOS.dSYMs.zip build/metadata.json build/icon.png
+            build/SwipDebug-iOS.dSYMs.zip build/metadata.json
         env:
           GH_TOKEN: ${{ github.token }}

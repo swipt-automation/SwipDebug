@@ -50,3 +50,7 @@ create_draft() {
 stable_tag() {
   git tag -l --sort=version:refname | sed -nE '/^[0-9]+\.[0-9]+\.[0-9]+$/p' | tail -1
 }
+
+nightly_build() {
+  git tag -l --format='%(contents:subject)' nightly | awk '{print $NF}'
+}
