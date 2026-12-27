@@ -1,6 +1,6 @@
 SHELL := /bin/bash -o pipefail
 
-.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb build_example fmt lint
+.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb fmt lint
 .NOTPARALLEL:
 
 SING_FFI ?= ../sing-ffi
@@ -39,6 +39,3 @@ ipa: archive_sideload
 tipa deb: archive_jailbreak
 ipa tipa deb:
 	go run ./internal/cmd/ci package $@
-
-build_example:
-	xcodebuild build -derivedDataPath build/ExampleDerivedData $(XCODEBUILD_FLAGS) -project Example/SwipDebugExample.xcodeproj -scheme SwipDebugExample -configuration Debug -destination 'generic/platform=iOS' $(XCODEBUILD_SUMMARY)
