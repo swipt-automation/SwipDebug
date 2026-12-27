@@ -30,39 +30,66 @@ nightly_tree() (
   dir=$(mktemp -d)
   trap 'rm -rf "$dir"' EXIT
   export GIT_INDEX_FILE="$dir/index"
-  git read-tree HEAD
+  git read-tree "$SOURCE"
   # SwiftPM clones the submodules of a package along with it.
   git update-index --force-remove -- .gitmodules SwipDebug/Resources/DeveloperDiskImage
   git write-tree
 )
 
 publish_nightly() {
-  local stable notes tree commit draft previous
+  local stable notes current tree commit releases previous draft target
   local parents=(-p "$SOURCE")
   if [ "$APP_CHANGED" = false ] && [ "$(git rev-parse "$PREVIOUS_TAG^")" = "$SOURCE" ]; then
     return
   fi
   stable=$(stable_tag)
-  notes=$(git log --format='* %s' "${stable:+$stable..}HEAD")
-  # Package.resolved pins a commit even when the dependency refers to a moving tag.
-  if [ -n "$PREVIOUS_TAG" ]; then
-    parents+=(-p "$PREVIOUS_TAG^{commit}")
+  notes=$(git log --format='* %s' "${stable:+$stable..}$SOURCE")
+  current=$(git ls-remote --refs origin refs/tags/nightly | cut -f 1)
+  if [ "$current" = "$PREVIOUS_TAG" ]; then
+    # Package.resolved pins a commit even when the dependency refers to a moving tag.
+    if [ -n "$PREVIOUS_TAG" ]; then
+      parents+=(-p "$PREVIOUS_TAG^{commit}")
+    fi
+    tree=$(nightly_tree)
+    commit=$(git commit-tree "$tree" "${parents[@]}" -m "Nightly build $BUILD_NUMBER")
+    retry git push --force-with-lease="refs/tags/nightly:$PREVIOUS_TAG" origin "$commit:refs/tags/nightly"
+    git tag -f nightly "$commit"
+  elif [ -n "$current" ] && [ "$(git log -1 --format='%P %s' "$current")" = "$SOURCE${PREVIOUS_TAG:+ $PREVIOUS_TAG} Nightly build $BUILD_NUMBER" ]; then
+    commit=$current
+  else
+    echo "The nightly tag has moved to a different build" >&2
+    return 1
   fi
-  tree=$(nightly_tree)
-  commit=$(git commit-tree "$tree" "${parents[@]}" -m "Nightly build $BUILD_NUMBER")
-  retry git push --force-with-lease="refs/tags/nightly:$PREVIOUS_TAG" origin "$commit:refs/tags/nightly"
-  git tag -f nightly "$commit"
   if [ "$APP_CHANGED" = false ]; then
     retry gh release edit nightly --target "$commit" --notes "$notes"
     return
   fi
-  draft=$(retry create_draft nightly-draft --prerelease --target "$commit" --title "Nightly build" --notes "$notes" \
-    build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb build/SwipDebug-iphoneos-arm64e.deb \
-    build/SwipDebug-iOS.dSYMs.zip build/metadata.json)
-  if previous=$(retry gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq .url); then
+
+  releases=$(retry gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+  read -r previous target <<< "$(jq -r '.[] | select(.tag_name == "nightly" and (.draft | not)) | [.url, .target_commitish] | @tsv' <<< "$releases")"
+  if [ "$target" = "$commit" ]; then
+    echo "Nightly build $BUILD_NUMBER already published"
+    return
+  fi
+  read -r draft target <<< "$(jq -r '.[] | select(.draft and .tag_name == "nightly-draft") | [.url, .target_commitish] | @tsv' <<< "$releases")"
+  if [ -n "$draft" ] && [ "$target" != "$commit" ]; then
+    retry delete "$draft"
+    draft=
+  fi
+  if [ -z "$draft" ]; then
+    draft=$(retry gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name=nightly-draft -f target_commitish="$commit" \
+      -F prerelease=true -F draft=true -f name="Nightly build" -f body="$notes" --jq .url)
+  fi
+  upload_assets "$draft" build/SwipDebug.ipa build/SwipDebug.tipa build/SwipDebug-iphoneos-arm64.deb \
+    build/SwipDebug-iphoneos-arm64e.deb build/SwipDebug-iOS.dSYMs.zip build/metadata.json
+  if [ "$(git ls-remote --refs origin refs/tags/nightly | cut -f 1)" != "$commit" ]; then
+    echo "The nightly tag changed during upload" >&2
+    return 1
+  fi
+  if [ -n "$previous" ]; then
     retry delete "$previous"
   fi
-  retry gh api -X PATCH "$draft" -f tag_name=nightly -F draft=false > /dev/null
+  retry gh api -X PATCH "$draft" -f tag_name=nightly -F draft=false --jq .html_url
 }
 
 SOURCE=$(git rev-parse HEAD)
@@ -77,23 +104,31 @@ case "$1" in
   publish)
     publish_nightly
     ;;
-  local)
+  upload)
+    read -r SOURCE BUILD_NUMBER APP_CHANGED PREVIOUS_TAG < build/nightly
+    GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+    export GITHUB_REPOSITORY
+    publish_nightly
+    ;;
+  build)
     git fetch --tags origin main '+refs/tags/nightly*:refs/tags/nightly*'
     if [ "$(git branch --show-current)" != main ] || [ "$SOURCE" != "$(git rev-parse origin/main)" ] || [ -n "$(git status --porcelain)" ]; then
       echo "Publish nightly from a clean main branch synced with origin/main" >&2
       exit 1
     fi
-    GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-    export GITHUB_REPOSITORY
     calculate_version
     if [ "$APP_CHANGED" = true ]; then
+      GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+      export GITHUB_REPOSITORY
       git submodule update --init
+      rm -f build/nightly
       make lib archive_nightly VERSION="$VERSION" BUILD_NUMBER="$BUILD_NUMBER"
       if [ "$SOURCE" != "$(git rev-parse HEAD)" ] || [ -n "$(git status --porcelain)" ]; then
         echo "The checkout changed during the build" >&2
         exit 1
       fi
     fi
-    publish_nightly
+    mkdir -p build
+    echo "$SOURCE $BUILD_NUMBER $APP_CHANGED $PREVIOUS_TAG" > build/nightly
     ;;
 esac

@@ -1,6 +1,6 @@
 SHELL := /bin/bash -o pipefail
 
-.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb nightly archive_nightly fmt lint
+.PHONY: lib build_ios build_ios_ipa archive_ios_ipa archive_sideload archive_jailbreak ipa tipa deb nightly build_nightly archive_nightly upload fmt lint
 .NOTPARALLEL:
 
 SING_FFI ?= ../sing-ffi
@@ -40,8 +40,13 @@ tipa deb: archive_jailbreak
 ipa tipa deb:
 	go run ./internal/cmd/ci package $@
 
-nightly:
-	bash .github/nightly.sh local
+nightly: build_nightly upload
+
+build_nightly:
+	bash .github/nightly.sh build
+
+upload:
+	bash .github/nightly.sh upload
 
 archive_nightly: XCODEBUILD_FLAGS += MARKETING_VERSION=$(VERSION) CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 archive_nightly: archive_ios_ipa
