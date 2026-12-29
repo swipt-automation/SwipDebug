@@ -2,6 +2,7 @@ package device
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/netip"
 	"strconv"
@@ -30,6 +31,7 @@ const (
 	failureRetry       = 10 * time.Second
 	connectPatience    = 10 * time.Second
 	routeCheckInterval = 5 * time.Second
+	remountGrace       = 3 * time.Second
 )
 
 type state int
@@ -396,6 +398,7 @@ func (s *Connection) run() {
 
 func (s *Connection) serveSession(session context.Context) {
 	var lastErr error
+	var servicesChanged bool
 	failures := 0
 	for session.Err() == nil {
 		select {
@@ -403,11 +406,20 @@ func (s *Connection) serveSession(session context.Context) {
 		default:
 		}
 		s.setStatus(stateConnecting, Route{}, lastErr)
-		connected, err := s.serveAttempt(session)
+		connected, err := s.serveAttempt(session, servicesChanged)
 		if session.Err() != nil {
 			break
 		}
-		if E.IsMulti(err, imagemounter.ErrRemounted, errRerouted, errRetarget) {
+		servicesChanged = errors.Is(err, coredevice.ErrServicesChanged)
+		if servicesChanged {
+			s.access.Lock()
+			idle := s.holds == 0
+			s.access.Unlock()
+			if idle {
+				break
+			}
+		}
+		if servicesChanged || E.IsMulti(err, imagemounter.ErrRemounted, errRerouted, errRetarget) {
 			s.logger.Debug(err)
 			lastErr = nil
 			failures = 0
@@ -444,7 +456,7 @@ func (s *Connection) serveSession(session context.Context) {
 	}
 }
 
-func (s *Connection) serveAttempt(session context.Context) (connected time.Duration, err error) {
+func (s *Connection) serveAttempt(session context.Context, servicesChanged bool) (connected time.Duration, err error) {
 	ctx, cancel := context.WithCancelCause(session)
 	defer cancel(nil)
 	s.access.Lock()
@@ -464,11 +476,23 @@ func (s *Connection) serveAttempt(session context.Context) (connected time.Durat
 	}
 	defer device.Close()
 	start := time.Now()
+	// CoreDeviceService resets RSD twice when replacing the DDI, once
+	// after unmounting it and again after mounting its replacement (21D61).
+	if servicesChanged && !device.HasService(display.Service) {
+		select {
+		case <-device.Done():
+			return time.Since(start), device.Err()
+		case <-ctx.Done():
+			return time.Since(start), context.Cause(ctx)
+		case <-time.After(remountGrace):
+		}
+	}
 	err = s.serveDevice(ctx, device, through)
-	select {
-	case <-device.Done():
-		err = &deviceError{problem: ProblemNoTunnel, err: E.Cause(device.Err(), "device connection lost")}
-	default:
+	if cause := device.Err(); cause != nil && !errors.Is(err, imagemounter.ErrRemounted) {
+		if errors.Is(cause, coredevice.ErrServicesChanged) {
+			return time.Since(start), cause
+		}
+		err = &deviceError{problem: ProblemNoTunnel, err: E.Cause(cause, "device connection lost")}
 	}
 	return time.Since(start), err
 }
@@ -479,6 +503,9 @@ func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device,
 	s.setStatus(statePreparing, through.Route, nil)
 	err := s.images.Prepare(ctx, device)
 	if err != nil {
+		return err
+	}
+	if err = device.Err(); err != nil {
 		return err
 	}
 	if !device.HasService(display.Service) {
