@@ -5,6 +5,11 @@ SHELL := /bin/bash -o pipefail
 
 SING_FFI ?= ../sing-ffi
 
+PREFIX_MAPPINGS = $$(WORKSPACE_DIR:dir:standardizepath)=/^wt $$(INDEX_DATA_STORE_DIR:dir:standardizepath:dir:standardizepath)=/^dd
+XCODEBUILD_CACHE_FLAGS = COMPILATION_CACHE_ENABLE_CACHING=YES \
+	SWIFT_ENABLE_PREFIX_MAPPING=YES CLANG_ENABLE_PREFIX_MAPPING=YES \
+	'SWIFT_OTHER_PREFIX_MAPPINGS=$(PREFIX_MAPPINGS)' 'CLANG_OTHER_PREFIX_MAPPINGS=$(PREFIX_MAPPINGS)'
+
 ifneq ($(shell command -v xcbeautify),)
 XCODEBUILD_LOG = | xcbeautify
 XCODEBUILD_SUMMARY = $(XCODEBUILD_LOG) | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
@@ -14,7 +19,7 @@ lib:
 	go -C $(SING_FFI) run ./cmd/sing-ffi build $(CURDIR)/ffi.json
 
 build_ios:
-	xcodebuild build -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Debug -destination 'generic/platform=iOS' $(XCODEBUILD_SUMMARY)
+	xcodebuild build $(XCODEBUILD_CACHE_FLAGS) $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Debug -destination 'generic/platform=iOS' $(XCODEBUILD_SUMMARY)
 
 fmt:
 	golangci-lint fmt
@@ -29,11 +34,11 @@ archive_ios_ipa: ipa tipa deb
 
 archive_sideload:
 	rm -rf build/SwipDebug-Sideload.xcarchive
-	xcodebuild archive -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Release -destination 'generic/platform=iOS' -archivePath build/SwipDebug-Sideload.xcarchive CODE_SIGNING_ALLOWED=NO $(XCODEBUILD_LOG)
+	xcodebuild archive $(XCODEBUILD_CACHE_FLAGS) $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Release -destination 'generic/platform=iOS' -archivePath build/SwipDebug-Sideload.xcarchive CODE_SIGNING_ALLOWED=NO $(XCODEBUILD_LOG)
 
 archive_jailbreak:
 	rm -rf build/SwipDebug-Jailbreak.xcarchive
-	xcodebuild archive -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Release -destination 'generic/platform=iOS' -archivePath build/SwipDebug-Jailbreak.xcarchive CODE_SIGNING_ALLOWED=NO SWIPDEBUG_JAILBREAK_CONDITION=JAILBREAK $(XCODEBUILD_LOG)
+	xcodebuild archive $(XCODEBUILD_CACHE_FLAGS) $(XCODEBUILD_FLAGS) -scheme SwipDebug -configuration Release -destination 'generic/platform=iOS' -archivePath build/SwipDebug-Jailbreak.xcarchive CODE_SIGNING_ALLOWED=NO SWIPDEBUG_JAILBREAK_CONDITION=JAILBREAK $(XCODEBUILD_LOG)
 
 ipa: archive_sideload
 tipa deb: archive_jailbreak
