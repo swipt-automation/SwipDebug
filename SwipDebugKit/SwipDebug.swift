@@ -10,7 +10,7 @@ public enum SwipDebug {
     }
 
     @MainActor
-    static var isInstalled: Bool {
+    public static var isInstalled: Bool {
         UIApplication.shared.canOpenURL(HostApp.swipDebugURL)
     }
 
