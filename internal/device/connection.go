@@ -18,9 +18,10 @@ import (
 )
 
 var (
-	errNotPaired = E.New("the device is not paired")
-	errRerouted  = E.New("a new connection to the device would take a different route; reconnecting")
-	errRetarget  = E.New("the pairing changed; reconnecting")
+	errNotPaired       = E.New("the device is not paired")
+	errRerouted        = E.New("a new connection to the device would take a different route; reconnecting")
+	errRetarget        = E.New("the pairing changed; reconnecting")
+	errServicesChanged = E.New("the device reset its service list")
 )
 
 var retryDelays = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second}
@@ -31,7 +32,8 @@ const (
 	failureRetry       = 10 * time.Second
 	connectPatience    = 10 * time.Second
 	routeCheckInterval = 5 * time.Second
-	remountGrace       = 3 * time.Second
+	remountGrace       = 15 * time.Second
+	prepareTimeout     = 90 * time.Second
 )
 
 type state int
@@ -398,7 +400,6 @@ func (s *Connection) run() {
 
 func (s *Connection) serveSession(session context.Context) {
 	var lastErr error
-	var servicesChanged bool
 	failures := 0
 	for session.Err() == nil {
 		select {
@@ -406,20 +407,15 @@ func (s *Connection) serveSession(session context.Context) {
 		default:
 		}
 		s.setStatus(stateConnecting, Route{}, lastErr)
-		connected, err := s.serveAttempt(session, servicesChanged)
+		connected, err := s.serveAttempt(session)
 		if session.Err() != nil {
 			break
 		}
-		servicesChanged = errors.Is(err, coredevice.ErrServicesChanged)
-		if servicesChanged {
-			s.access.Lock()
-			idle := s.holds == 0
-			s.access.Unlock()
-			if idle {
-				break
-			}
+		if errors.Is(err, errServicesChanged) {
+			s.logger.Debug(err)
+			break
 		}
-		if servicesChanged || E.IsMulti(err, imagemounter.ErrRemounted, errRerouted, errRetarget) {
+		if E.IsMulti(err, errRerouted, errRetarget) {
 			s.logger.Debug(err)
 			lastErr = nil
 			failures = 0
@@ -456,7 +452,7 @@ func (s *Connection) serveSession(session context.Context) {
 	}
 }
 
-func (s *Connection) serveAttempt(session context.Context, servicesChanged bool) (connected time.Duration, err error) {
+func (s *Connection) serveAttempt(session context.Context) (connected time.Duration, err error) {
 	ctx, cancel := context.WithCancelCause(session)
 	defer cancel(nil)
 	s.access.Lock()
@@ -476,22 +472,8 @@ func (s *Connection) serveAttempt(session context.Context, servicesChanged bool)
 	}
 	defer device.Close()
 	start := time.Now()
-	// CoreDeviceService resets RSD twice when replacing the DDI, once
-	// after unmounting it and again after mounting its replacement (21D61).
-	if servicesChanged && !device.HasService(display.Service) {
-		select {
-		case <-device.Done():
-			return time.Since(start), device.Err()
-		case <-ctx.Done():
-			return time.Since(start), context.Cause(ctx)
-		case <-time.After(remountGrace):
-		}
-	}
 	err = s.serveDevice(ctx, device, through)
-	if cause := device.Err(); cause != nil && !errors.Is(err, imagemounter.ErrRemounted) {
-		if errors.Is(cause, coredevice.ErrServicesChanged) {
-			return time.Since(start), cause
-		}
+	if cause := device.Err(); cause != nil && !E.IsMulti(err, errServicesChanged, errRerouted, errRetarget) {
 		err = &deviceError{problem: ProblemNoTunnel, err: E.Cause(cause, "device connection lost")}
 	}
 	return time.Since(start), err
@@ -500,48 +482,109 @@ func (s *Connection) serveAttempt(session context.Context, servicesChanged bool)
 func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device, through path) error {
 	info := device.Info()
 	s.logger.Info("device connected: ", info.ProductType, ", ", info.OSVersion, " (", info.BuildVersion, ")")
-	s.setStatus(statePreparing, through.Route, nil)
-	err := s.images.Prepare(ctx, device)
-	if err != nil {
-		return err
+	var retriedMissingService bool
+	for servicesChanged := false; ; servicesChanged = true {
+		s.setStatus(statePreparing, through.Route, nil)
+		if servicesChanged {
+			if err := waitRemount(ctx, device); err != nil {
+				return err
+			}
+		}
+		prePrepareGen := device.ResetGen()
+		prepareCtx, cancelPrepare := context.WithTimeout(ctx, prepareTimeout)
+		err := s.images.Prepare(prepareCtx, device)
+		cancelPrepare()
+		if err != nil {
+			if ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) {
+				return E.Cause(err, "prepare the Developer Disk Image")
+			}
+			return err
+		}
+		if err = device.Err(); err != nil {
+			return err
+		}
+		readyGen := device.ResetGen()
+		if !device.HasService(display.Service) {
+			if device.ResetGen() != readyGen || (!retriedMissingService && readyGen != prePrepareGen) {
+				retriedMissingService = true
+				continue
+			}
+			return &deviceError{problem: ProblemUnsupported, err: E.New("the device does not offer ", display.Service, " although its disk image is mounted")}
+		}
+		retriedMissingService = false
+		services := NewServices(device)
+		attachedCtx, detach := context.WithCancelCause(ctx)
+		s.access.Lock()
+		s.attached = &attachment{attachedCtx, device, services}
+		s.attemptErr = nil
+		s.notifyLocked()
+		s.access.Unlock()
+		s.setStatus(stateConnected, through.Route, nil)
+		err = s.watch(ctx, device, through, readyGen)
+		s.access.Lock()
+		s.attached = nil
+		detach(err)
+		s.notifyLocked()
+		s.access.Unlock()
+		if closeErr := services.Close(); closeErr != nil {
+			s.logger.Warn(E.Cause(closeErr, "close device services"))
+		}
+		if !errors.Is(err, errServicesChanged) {
+			return err
+		}
+		s.access.Lock()
+		idle := s.holds == 0
+		s.access.Unlock()
+		if idle {
+			return errServicesChanged
+		}
+		s.logger.Debug(err)
 	}
-	if err = device.Err(); err != nil {
-		return err
-	}
-	if !device.HasService(display.Service) {
-		return &deviceError{problem: ProblemUnsupported, err: E.New("the device does not offer ", display.Service, " although its disk image is mounted")}
-	}
-	services := NewServices(device)
-	attachedCtx, detach := context.WithCancelCause(ctx)
-	s.access.Lock()
-	s.attached = &attachment{attachedCtx, device, services}
-	s.attemptErr = nil
-	s.notifyLocked()
-	s.access.Unlock()
-	s.setStatus(stateConnected, through.Route, nil)
-	err = s.watch(ctx, device, through)
-	s.access.Lock()
-	s.attached = nil
-	detach(err)
-	s.notifyLocked()
-	s.access.Unlock()
-	if closeErr := services.Close(); closeErr != nil {
-		s.logger.Warn(E.Cause(closeErr, "close device services"))
-	}
-	return err
 }
 
-func (s *Connection) watch(ctx context.Context, device *coredevice.Device, through path) error {
+// remoted resets RSD twice when another client replaces the DDI, once after
+// unmounting it and again after mounting its replacement (iOS 17.3.1 21D61;
+// iOS 27.3 24C5037i).
+func waitRemount(ctx context.Context, device *coredevice.Device) error {
+	graceCtx, cancel := context.WithTimeout(ctx, remountGrace)
+	defer cancel()
+	for !device.HasService(display.Service) {
+		gen := device.ResetGen()
+		if device.HasService(display.Service) {
+			return nil
+		}
+		if _, err := device.WaitReset(graceCtx, gen); err != nil {
+			if ctx.Err() != nil {
+				return context.Cause(ctx)
+			}
+			if cause := device.Err(); cause != nil {
+				return cause
+			}
+			return nil
+		}
+	}
+	return nil
+}
+
+func (s *Connection) watch(ctx context.Context, device *coredevice.Device, through path, readyGen uint64) error {
+	watchCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	reset := make(chan struct{})
+	go func() {
+		if _, err := device.WaitReset(watchCtx, readyGen); err == nil {
+			close(reset)
+		}
+	}()
 	if s.options.UseRemoted {
 		select {
+		case <-reset:
+			return errServicesChanged
 		case <-device.Done():
 			return E.Cause(device.Err(), "device connection lost")
 		case <-ctx.Done():
 			return context.Cause(ctx)
 		}
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	local, remote := device.TransportAddr()
 	routed := local.IsValid() && remote.IsValid()
 	var (
@@ -562,7 +605,7 @@ func (s *Connection) watch(ctx context.Context, device *coredevice.Device, throu
 	}
 	if routed {
 		var err error
-		changes, err = netwatch.Watch(ctx)
+		changes, err = netwatch.Watch(watchCtx)
 		if err != nil {
 			s.logger.Warn(E.Cause(err, "watch the routes"))
 			startTicker()
@@ -574,6 +617,8 @@ func (s *Connection) watch(ctx context.Context, device *coredevice.Device, throu
 	for {
 		var requested bool
 		select {
+		case <-reset:
+			return errServicesChanged
 		case <-device.Done():
 			return E.Cause(device.Err(), "device connection lost")
 		case <-ctx.Done():
@@ -592,7 +637,7 @@ func (s *Connection) watch(ctx context.Context, device *coredevice.Device, throu
 			return errRerouted
 		}
 		if requested && through.reachable != nil {
-			if err := through.reachable(ctx); err != nil {
+			if err := through.reachable(watchCtx); err != nil {
 				if ctx.Err() != nil {
 					return context.Cause(ctx)
 				}
