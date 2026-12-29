@@ -1,10 +1,6 @@
 package device
 
 import (
-	"context"
-	"net"
-
-	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/libcoredevice"
 	"github.com/swipt-automation/libcoredevice/accessibility"
 	"github.com/swipt-automation/libcoredevice/apps"
@@ -26,8 +22,6 @@ type Services struct {
 
 func NewServices(device *coredevice.Device) *Services {
 	server := proxy.NewServer()
-	server.Manage("com.apple.mobile.mobile_image_mounter", "com.apple.mobile.storage_mounter_proxy.bridge",
-		"com.apple.security.cryptexd.remote", "com.apple.internal.devicecompute.CoreDeviceProxy")
 	coredevice.RegisterDevice(server, device)
 	coredevice.RegisterUDP(server, device)
 	accessibility.RegisterProxy(server, device)
@@ -41,11 +35,4 @@ func NewServices(device *coredevice.Device) *Services {
 	screencapture.RegisterProxy(server, device)
 	debugserver.RegisterProxy(server, device)
 	return &Services{Server: server, Device: device}
-}
-
-func (s *Services) OpenService(ctx context.Context, name string) (net.Conn, error) {
-	if !s.CanOpen(name) {
-		return nil, E.Extend(coredevice.ErrServiceNotFound, name)
-	}
-	return s.Device.DialService(ctx, name)
 }

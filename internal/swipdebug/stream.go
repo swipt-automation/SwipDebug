@@ -69,7 +69,7 @@ func (s *Server) open(ctx context.Context, bundleID string, req request) (*strea
 	case "device":
 		opened.relay = services.Serve
 	case "connect":
-		conn, err := services.OpenService(ctx, req.Service)
+		conn, err := services.Device.DialService(ctx, req.Service)
 		if err != nil {
 			release()
 			return nil, err
