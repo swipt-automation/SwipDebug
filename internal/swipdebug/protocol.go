@@ -23,9 +23,8 @@ const (
 	codeServiceNotFound = "serviceNotFound"
 	codeNotReady        = "notReady"
 	codeUnavailable     = "unavailable"
+	codeScriptFailed    = "scriptFailed"
 )
-
-const maxRequestSize = 64 << 10
 
 type request struct {
 	Method   string      `json:"method"`
@@ -35,6 +34,7 @@ type request struct {
 	Port     uint16      `json:"port"`
 	Process  uint64      `json:"process"`
 	Memory   [][2]uint64 `json:"memory"`
+	Script   string      `json:"script"`
 	Ticket   string      `json:"ticket"`
 }
 
@@ -68,6 +68,10 @@ type connectResult struct {
 	Ticket        string `json:"ticket,omitempty"`
 }
 
+type jitScriptReadyResult struct {
+	Finished bool `json:"finished"`
+}
+
 type requestError struct {
 	code string
 	err  error
@@ -87,7 +91,7 @@ type clientConn struct {
 }
 
 func newClientConn(conn net.Conn) *clientConn {
-	return &clientConn{Conn: conn, reader: bufio.NewReaderSize(conn, maxRequestSize)}
+	return &clientConn{Conn: conn, reader: bufio.NewReader(conn)}
 }
 
 func (c *clientConn) Read(p []byte) (int, error) {
@@ -148,7 +152,7 @@ func (c *bufferedConn) CloseWrite() error {
 }
 
 func (c *clientConn) readRequest() (request, error) {
-	line, err := c.reader.ReadSlice('\n')
+	line, err := c.reader.ReadBytes('\n')
 	if err != nil {
 		return request{}, E.Cause(err, "read the request")
 	}

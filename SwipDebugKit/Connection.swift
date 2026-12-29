@@ -23,7 +23,7 @@ final class Connection: @unchecked Sendable {
         var service: String?
         var port: UInt16?
         var process: pid_t?
-        var memory: [Range<UInt64>]?
+        var script: String?
         var ticket: String?
 
         func encoded() throws -> Data {
@@ -55,10 +55,15 @@ final class Connection: @unchecked Sendable {
         let deviceAddress: String
     }
 
+    private struct JITStart: Decodable {
+        let finished: Bool
+    }
+
     private struct Done: Decodable {}
 
     private static let handshakeTimeout: TimeInterval = 3
     private static let requestTimeout: TimeInterval = 30
+    private static let scriptStartupTimeout: TimeInterval = 60
     private static let newline = UInt8(ascii: "\n")
     private static let queue = DispatchQueue(label: "SwipDebugKit.connection", qos: .userInitiated)
 
@@ -145,8 +150,22 @@ final class Connection: @unchecked Sendable {
         try await send(Request(method: "authorize", purpose: purpose), timeout: nil)
     }
 
-    func enableJIT(in memory: [Range<UInt64>]) async throws {
-        let _: Done = try await send(Request(method: "enableJIT", process: getpid(), memory: memory), timeout: Self.requestTimeout)
+    func enableJIT() async throws {
+        let _: Done = try await send(Request(method: "enableJIT", process: getpid()), timeout: Self.requestTimeout)
+    }
+
+    func enableJIT(script: String) async throws -> SwipDebug.JITSession {
+        let started: JITStart = try await send(
+            Request(method: "enableJITScript", process: getpid(), script: script), timeout: Self.scriptStartupTimeout)
+        if started.finished {
+            close()
+            return SwipDebug.JITSession(channel: nil)
+        }
+        return SwipDebug.JITSession(channel: self)
+    }
+
+    func waitForJITCompletion() async throws {
+        let _: Done = try await receive(timeout: nil)
     }
 
     func processes() async throws -> [SwipDebug.Process] {
@@ -201,6 +220,12 @@ final class Connection: @unchecked Sendable {
 
     func close() {
         connection.cancel()
+        Self.queue.async { [weak self] in
+            guard let self else { return }
+            if readError == nil {
+                readError = .posix(.ECANCELED)
+            }
+        }
     }
 
     private func start() async throws {
@@ -218,7 +243,8 @@ final class Connection: @unchecked Sendable {
             }
         }
         connection.start(queue: Self.queue)
-        finish(completion, after: Self.handshakeTimeout)
+        let timeout = finish(completion, after: Self.handshakeTimeout)
+        defer { timeout.cancel() }
         try await completion.value
     }
 
@@ -229,17 +255,24 @@ final class Connection: @unchecked Sendable {
 
     private func receive<Value: Decodable>(timeout: TimeInterval?) async throws -> Value {
         let completion = Completion<Data>()
-        Self.queue.async { [self] in
+        Self.queue.async { [weak self] in
+            guard let self else {
+                completion.finish(.failure(NWError.posix(.ECANCELED)))
+                return
+            }
             drainLine(completion)
         }
-        if let timeout {
-            finish(completion, after: timeout)
-        }
+        let timeoutItem = timeout.map { finish(completion, after: $0) }
+        defer { timeoutItem?.cancel() }
         let line: Data
         do {
             line = try await completion.value
         } catch is NWError {
+            close()
             throw SwipDebugError.connectionLost
+        } catch {
+            close()
+            throw error
         }
         let response: Response<Value>
         do {
@@ -258,6 +291,7 @@ final class Connection: @unchecked Sendable {
         case "serviceNotFound": throw SwipDebugError.serviceNotFound
         case "busy": throw SwipDebugError.busy
         case "notReady": throw SwipDebugError.notReady(response.error?.message ?? "")
+        case "scriptFailed": throw SwipDebugError.scriptFailed(response.error?.message ?? "")
         default: throw SwipDebugError.unavailable(diagnostics: response.error?.message ?? "")
         }
     }
@@ -283,6 +317,7 @@ final class Connection: @unchecked Sendable {
     }
 
     private func drainLine(_ completion: Completion<Data>) {
+        guard !completion.isFinished else { return }
         if let line = takeLine() {
             completion.finish(.success(line))
             return
@@ -314,6 +349,7 @@ final class Connection: @unchecked Sendable {
     }
 
     private func drainExact(count: Int, _ completion: Completion<Data?>) {
+        guard !completion.isFinished else { return }
         if let chunk = takeBytes(count) {
             completion.finish(.success(chunk))
             return
@@ -349,9 +385,11 @@ final class Connection: @unchecked Sendable {
         }
     }
 
-    private func finish<Value>(_ completion: Completion<Value>, after timeout: TimeInterval) {
-        Self.queue.asyncAfter(deadline: .now() + timeout) {
+    private func finish<Value>(_ completion: Completion<Value>, after timeout: TimeInterval) -> DispatchWorkItem {
+        let item = DispatchWorkItem {
             completion.finish(.failure(NWError.posix(.ETIMEDOUT)))
         }
+        Self.queue.asyncAfter(deadline: .now() + timeout, execute: item)
+        return item
     }
 }

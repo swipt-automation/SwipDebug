@@ -41,6 +41,7 @@ type App struct {
 type Options struct {
 	Connection   *device.Connection
 	AppBundleID  string
+	HasTXM       bool
 	Grants       []Grant
 	Ask          func(ctx context.Context, app App, purpose string) (bool, error)
 	ShowBackdrop func(ctx context.Context, image []byte) error

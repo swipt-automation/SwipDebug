@@ -5,6 +5,12 @@ final class Completion<Value: Sendable>: @unchecked Sendable {
     private var result: Result<Value, any Error>?
     private var continuation: CheckedContinuation<Value, any Error>?
 
+    var isFinished: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return result != nil
+    }
+
     var value: Value {
         get async throws {
             try await withTaskCancellationHandler {

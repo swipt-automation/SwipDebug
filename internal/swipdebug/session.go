@@ -61,6 +61,8 @@ func (s *Server) serveSession(ctx context.Context, cancel context.CancelFunc, ra
 		return s.connect(ctx, peer, conn, request)
 	case peer.granted && request.Method == "bindUDP":
 		return s.bindUDP(ctx, peer, conn, request.Port)
+	case peer.granted && request.Method == "enableJITScript":
+		return s.enableJITScript(ctx, peer, conn, request)
 	case peer.granted && (request.Method == "processes" || request.Method == "enableJIT"):
 		return s.perform(ctx, peer, conn, request)
 	}

@@ -77,7 +77,11 @@ public enum SwipDebug {
         try await Connector.shared.authorized { try await $0.processes() }
     }
 
-    public static func enableJIT(in memory: [Range<UInt64>] = []) async throws {
-        try await Connector.shared.authorized { try await $0.enableJIT(in: memory) }
+    public static func enableJIT() async throws {
+        try await Connector.shared.authorized { try await $0.enableJIT() }
+    }
+
+    public static func enableJIT(script: String) async throws -> JITSession {
+        try await Connector.shared.authorized { try await $0.enableJIT(script: script) }
     }
 }

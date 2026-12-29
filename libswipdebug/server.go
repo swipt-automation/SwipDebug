@@ -36,6 +36,7 @@ type ServerOptions struct {
 	AppBundleID        string
 	HostName           string
 	UseRemoted         bool
+	HasTXM             bool
 	Grants             []Grant
 }
 
@@ -111,6 +112,7 @@ func NewServer(options ServerOptions, handler ServerHandler) *Server {
 		server: swipdebug.New(swipdebug.Options{
 			Connection:  connection,
 			AppBundleID: options.AppBundleID,
+			HasTXM:      options.HasTXM,
 			Grants:      common.Map(options.Grants, func(it Grant) swipdebug.Grant { return swipdebug.Grant(it) }),
 			Ask: func(ctx context.Context, app swipdebug.App, purpose string) (bool, error) {
 				return handler.Authorize(ctx, ClientApp(app), purpose)

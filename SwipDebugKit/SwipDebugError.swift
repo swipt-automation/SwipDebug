@@ -13,6 +13,7 @@ public enum SwipDebugError: Error, Equatable, Sendable {
     case serviceNotFound
     case busy
     case notReady(String)
+    case scriptFailed(String)
     case unavailable(diagnostics: String)
 }
 
@@ -43,6 +44,8 @@ extension SwipDebugError: LocalizedError {
             String(localized: "This resource is already in use.", bundle: .module)
         case .notReady(let reason):
             reason
+        case .scriptFailed(let message):
+            message.isEmpty ? String(localized: "The JIT script failed.", bundle: .module) : message
         case .unavailable(let diagnostics):
             diagnostics.isEmpty ? String(localized: "The SwipDebug request failed.", bundle: .module) : diagnostics
         }
