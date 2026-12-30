@@ -482,6 +482,12 @@ func (s *Connection) serveAttempt(session context.Context) (connected time.Durat
 func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device, through path) error {
 	info := device.Info()
 	s.logger.Info("device connected: ", info.ProductType, ", ", info.OSVersion, " (", info.BuildVersion, ")")
+	services := NewServices(device)
+	defer func() {
+		if err := services.Close(); err != nil {
+			s.logger.Warn(E.Cause(err, "close device services"))
+		}
+	}()
 	var retriedMissingService bool
 	for servicesChanged := false; ; servicesChanged = true {
 		s.setStatus(statePreparing, through.Route, nil)
@@ -512,7 +518,6 @@ func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device,
 			return &deviceError{problem: ProblemUnsupported, err: E.New("the device does not offer ", display.Service, " although its disk image is mounted")}
 		}
 		retriedMissingService = false
-		services := NewServices(device)
 		attachedCtx, detach := context.WithCancelCause(ctx)
 		s.access.Lock()
 		s.attached = &attachment{attachedCtx, device, services}
@@ -526,9 +531,6 @@ func (s *Connection) serveDevice(ctx context.Context, device *coredevice.Device,
 		detach(err)
 		s.notifyLocked()
 		s.access.Unlock()
-		if closeErr := services.Close(); closeErr != nil {
-			s.logger.Warn(E.Cause(closeErr, "close device services"))
-		}
 		if !errors.Is(err, errServicesChanged) {
 			return err
 		}

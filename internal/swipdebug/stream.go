@@ -67,6 +67,7 @@ func (s *Server) open(ctx context.Context, bundleID string, req request) (*strea
 	opened := &stream{bundleID: bundleID, attachedCtx: attachedCtx, claimed: make(chan struct{}), close: release}
 	switch req.Method {
 	case "device":
+		opened.attachedCtx = services.Context()
 		opened.relay = services.Serve
 	case "connect":
 		conn, err := services.Device.DialService(ctx, req.Service)
