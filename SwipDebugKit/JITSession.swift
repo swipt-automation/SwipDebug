@@ -4,22 +4,25 @@ extension SwipDebug {
     public final class JITSession: Sendable {
         private final class State: @unchecked Sendable {
             private let lock = NSLock()
+            private var channel: Connection?
             private var result: Result<Void, any Error>?
             private var nextID: UInt64 = 0
             private var waiters: [UInt64: CheckedContinuation<Void, any Error>] = [:]
 
-            init(finished: Bool) {
-                if finished {
+            init(channel: Connection?) {
+                self.channel = channel
+                if channel == nil {
                     result = .success(())
                 }
             }
 
-            func resolve(_ result: Result<Void, any Error>) {
+            func resolve(_ result: Result<Void, any Error>) -> Connection? {
                 lock.lock()
-                guard self.result == nil else {
+                guard let channel else {
                     lock.unlock()
-                    return
+                    return nil
                 }
+                self.channel = nil
                 self.result = result
                 let waiters = self.waiters
                 self.waiters.removeAll()
@@ -27,6 +30,7 @@ extension SwipDebug {
                 for continuation in waiters.values {
                     continuation.resume(with: result)
                 }
+                return channel
             }
 
             func wait() async throws {
@@ -67,28 +71,27 @@ extension SwipDebug {
             }
         }
 
-        private let channel: Connection?
         private let state: State
 
         init(channel: Connection?) {
-            self.channel = channel
-            let state = State(finished: channel == nil)
+            let state = State(channel: channel)
             self.state = state
             if let channel {
                 Task {
+                    let result: Result<Void, any Error>
                     do {
                         try await channel.waitForJITCompletion()
-                        state.resolve(.success(()))
+                        result = .success(())
                     } catch {
-                        state.resolve(.failure(error))
+                        result = .failure(error)
                     }
-                    channel.close()
+                    state.resolve(result)?.close()
                 }
             }
         }
 
         deinit {
-            close()
+            state.resolve(.success(()))?.close()
         }
 
         public func wait() async throws {
@@ -96,8 +99,7 @@ extension SwipDebug {
         }
 
         public func close() {
-            state.resolve(.success(()))
-            channel?.close()
+            state.resolve(.success(()))?.closeJITSession()
         }
     }
 }

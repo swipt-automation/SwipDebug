@@ -11,11 +11,13 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
 	"github.com/swipt-automation/SwipDebug/internal/jsc"
+	"github.com/swipt-automation/libcoredevice/debugserver"
 )
 
 type Session interface {
 	SendCommand(ctx context.Context, command string, onResume func()) (string, error)
 	PrepareMemoryRegion(ctx context.Context, start, length uint64) error
+	State() debugserver.SessionState
 }
 
 type Options struct {
@@ -30,6 +32,8 @@ func Run(ctx context.Context, script string, options Options) error {
 	if err := ctx.Err(); err != nil {
 		return context.Cause(ctx)
 	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 	rt := jsc.New()
 	defer rt.Close()
 
@@ -95,6 +99,10 @@ func Run(ctx context.Context, script string, options Options) error {
 			return nil, E.New("command not allowed: ", cmd)
 		}
 		reply, err := options.Session.SendCommand(ctx, cmd, options.OnResume)
+		if errors.Is(err, debugserver.ErrProcessExited) || options.Session.State().Exited {
+			cancel(debugserver.ErrProcessExited)
+			return reply, nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -119,6 +127,9 @@ func Run(ctx context.Context, script string, options Options) error {
 			return nil, E.Cause(err, "invalid size")
 		}
 		if err := options.Session.PrepareMemoryRegion(ctx, addr, size); err != nil {
+			if options.Session.State().Exited {
+				cancel(debugserver.ErrProcessExited)
+			}
 			return nil, err
 		}
 		return "OK", nil

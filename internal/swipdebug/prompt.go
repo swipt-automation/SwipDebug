@@ -91,7 +91,8 @@ func (s *Server) comeForward(ctx context.Context, bundleID string) (shown shownP
 			shown.brought = true
 			group.Append("bring the prompt to the front", func(ctx context.Context) error {
 				shown.covered = s.cover(ctx, device)
-				return apps.Launch(ctx, device, apps.LaunchOptions{BundleID: s.options.AppBundleID, WithoutAnimation: shown.covered})
+				_, err := apps.Launch(ctx, device, apps.LaunchOptions{BundleID: s.options.AppBundleID, WithoutAnimation: shown.covered})
+				return err
 			})
 		}
 		return group.Run(ctx)
@@ -194,7 +195,8 @@ func (s *Server) returnTo(bundleID string, animated bool) bool {
 	ctx, cancel := context.WithTimeout(s.ctx, deviceTimeout)
 	defer cancel()
 	err := s.options.Connection.Use(ctx, func(ctx context.Context, device *coredevice.Device) error {
-		return apps.Launch(ctx, device, apps.LaunchOptions{BundleID: bundleID, WithoutAnimation: !animated})
+		_, err := apps.Launch(ctx, device, apps.LaunchOptions{BundleID: bundleID, WithoutAnimation: !animated})
+		return err
 	})
 	if err != nil {
 		s.logger.Warn(E.Cause(err, "return to ", bundleID))

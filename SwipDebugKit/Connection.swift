@@ -16,31 +16,6 @@ final class Connection: @unchecked Sendable {
         case unreachable
     }
 
-    private struct Request: Encodable {
-        let method: String
-        var bundleID: String?
-        var purpose: String?
-        var service: String?
-        var port: UInt16?
-        var process: pid_t?
-        var script: String?
-        var ticket: String?
-
-        func encoded() throws -> Data {
-            try JSONEncoder().encode(self) + [Connection.newline]
-        }
-    }
-
-    private struct Response<Value: Decodable>: Decodable {
-        struct Failure: Decodable {
-            let code: String
-            let message: String
-        }
-
-        let result: Value?
-        let error: Failure?
-    }
-
     private struct Status: Decodable {
         let reason: String
     }
@@ -64,7 +39,6 @@ final class Connection: @unchecked Sendable {
     private static let handshakeTimeout: TimeInterval = 3
     private static let requestTimeout: TimeInterval = 30
     private static let scriptStartupTimeout: TimeInterval = 60
-    private static let newline = UInt8(ascii: "\n")
     private static let queue = DispatchQueue(label: "SwipDebugKit.connection", qos: .userInitiated)
 
     private let port: UInt16
@@ -150,22 +124,38 @@ final class Connection: @unchecked Sendable {
         try await send(Request(method: "authorize", purpose: purpose), timeout: nil)
     }
 
-    func enableJIT() async throws {
-        let _: Done = try await send(Request(method: "enableJIT", process: getpid()), timeout: Self.requestTimeout)
+    func enableJIT(process: pid_t, script: String?) async throws -> SwipDebug.JITSession {
+        if let script {
+            let request = Request(method: "enableJITScript", process: process, script: script)
+            let started: JITStart = try await send(request, timeout: Self.scriptStartupTimeout)
+            if !started.finished {
+                return SwipDebug.JITSession(channel: self)
+            }
+        } else {
+            let _: Done = try await send(Request(method: "enableJIT", process: process), timeout: Self.requestTimeout)
+        }
+        close()
+        return SwipDebug.JITSession(channel: nil)
     }
 
-    func enableJIT(script: String) async throws -> SwipDebug.JITSession {
-        let started: JITStart = try await send(
-            Request(method: "enableJITScript", process: getpid(), script: script), timeout: Self.scriptStartupTimeout)
-        if started.finished {
-            close()
-            return SwipDebug.JITSession(channel: nil)
-        }
-        return SwipDebug.JITSession(channel: self)
+    func relaunchWithJIT(arguments: [String], environment: [String: String], script: String?) async throws {
+        let _: Done = try await send(
+            Request(method: "relaunchWithJIT", arguments: arguments, environment: environment, script: script),
+            timeout: Self.requestTimeout)
     }
 
     func waitForJITCompletion() async throws {
         let _: Done = try await receive(timeout: nil)
+    }
+
+    func closeJITSession() {
+        guard let frame = try? Request(method: "close").encoded() else {
+            close()
+            return
+        }
+        connection.send(content: frame, completion: .contentProcessed { [self] _ in
+            close()
+        })
     }
 
     func processes() async throws -> [SwipDebug.Process] {
@@ -268,11 +258,7 @@ final class Connection: @unchecked Sendable {
         do {
             line = try await completion.value
         } catch is NWError {
-            close()
             throw SwipDebugError.connectionLost
-        } catch {
-            close()
-            throw error
         }
         let response: Response<Value>
         do {

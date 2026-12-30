@@ -27,15 +27,17 @@ const (
 )
 
 type request struct {
-	Method   string      `json:"method"`
-	BundleID string      `json:"bundleID"`
-	Purpose  string      `json:"purpose"`
-	Service  string      `json:"service"`
-	Port     uint16      `json:"port"`
-	Process  uint64      `json:"process"`
-	Memory   [][2]uint64 `json:"memory"`
-	Script   string      `json:"script"`
-	Ticket   string      `json:"ticket"`
+	Method      string            `json:"method"`
+	BundleID    string            `json:"bundleID"`
+	Purpose     string            `json:"purpose"`
+	Service     string            `json:"service"`
+	Port        uint16            `json:"port"`
+	Process     uint64            `json:"process"`
+	Memory      [][2]uint64       `json:"memory"`
+	Script      *string           `json:"script"`
+	Arguments   []string          `json:"arguments"`
+	Environment map[string]string `json:"environment"`
+	Ticket      string            `json:"ticket"`
 }
 
 type response struct {
