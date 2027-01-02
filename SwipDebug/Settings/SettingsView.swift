@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     private static let sourceCode = URL(string: "https://github.com/swipt-automation/SwipDebug")!
 
+    let onPairAgain: () -> Void
+
     var body: some View {
         Form {
             Section {
@@ -16,6 +18,13 @@ struct SettingsView: View {
                         BackgroundView()
                     } label: {
                         Label("Background Service", systemImage: "arrow.clockwise.circle")
+                    }
+                }
+            }
+            if !UnsandboxedPlatform.hasRemotedAccess {
+                Section("Pair") {
+                    Button(action: onPairAgain) {
+                        Label("Pair Again", systemImage: "link")
                     }
                 }
             }

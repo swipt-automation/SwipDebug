@@ -5,6 +5,7 @@ import (
 
 	"github.com/swipt-automation/SwipDebug/internal/device"
 	"github.com/swipt-automation/SwipDebug/internal/log"
+	"github.com/swipt-automation/SwipDebug/internal/macpair"
 	"github.com/swipt-automation/libcoredevice/pairing"
 )
 
@@ -21,8 +22,60 @@ func ParsePairingRecord(data []byte) (*PairingRecord, error) {
 	return &PairingRecord{data, record}, nil
 }
 
+func ProbeLocalLockdown(ctx context.Context) (bool, error) {
+	return macpair.ProbeLocal(ctx)
+}
+
+func TryEnableMacUSBPairing(ctx context.Context, host string, port uint16, username string, password string, deviceUDID string) ([]byte, error) {
+	return macpair.TryEnableAndFetchUSB(ctx, macpair.Options{
+		Host:       host,
+		Port:       port,
+		Username:   username,
+		Password:   password,
+		DeviceUDID: deviceUDID,
+		Logger:     log.New("pairing"),
+	})
+}
+
+func FetchMacPairingRecord(ctx context.Context, host string, port uint16, username string, password string, deviceUDID string) ([]byte, error) {
+	return macpair.Fetch(ctx, macpair.Options{
+		Host:       host,
+		Port:       port,
+		Username:   username,
+		Password:   password,
+		DeviceUDID: deviceUDID,
+		Logger:     log.New("pairing"),
+	})
+}
+
+func EnableMacUSBPairing(ctx context.Context, host string, port uint16, username string, password string, deviceUDID string, pairingRecord []byte) ([]byte, error) {
+	return macpair.EnableAndFetchUSB(ctx, macpair.Options{
+		Host:          host,
+		Port:          port,
+		Username:      username,
+		Password:      password,
+		DeviceUDID:    deviceUDID,
+		PairingRecord: pairingRecord,
+		Logger:        log.New("pairing"),
+	})
+}
+
 func (r *PairingRecord) Encoded() []byte {
 	return r.data
+}
+
+func (r *PairingRecord) IsLockdown() bool {
+	return r.record.Lockdown != nil
+}
+
+func (r *PairingRecord) DeviceUDID() string {
+	if r.record.Lockdown != nil {
+		return r.record.Lockdown.UDID
+	}
+	if r.record.Remote != nil {
+		return r.record.Remote.DeviceUDID
+	}
+	return ""
 }
 
 func (r *PairingRecord) MatchesService(identifier, authTag string) bool {

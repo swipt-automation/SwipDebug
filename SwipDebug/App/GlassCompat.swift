@@ -4,8 +4,7 @@ extension View {
     @ViewBuilder
     func bottomBarCompat<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26, *) {
-            scrollEdgeEffectStyle(.hard, for: .bottom)
-                .safeAreaBar(edge: .bottom, content: content)
+            safeAreaBar(edge: .bottom, content: content)
         } else {
             safeAreaInset(edge: .bottom, content: content)
         }

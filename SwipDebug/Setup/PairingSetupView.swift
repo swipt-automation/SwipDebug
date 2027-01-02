@@ -1,24 +1,88 @@
+import Foundation
 import LibSwipDebug
 import SwiftUI
-import UIKit
 import UniformTypeIdentifiers
 
+struct MacCredentials: Hashable {
+    let host: String
+    let port: UInt16
+    let username: String
+    let password: String
+}
+
+struct PendingLockdownRecord: Hashable {
+    let id = UUID()
+    let record: PairingRecord
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+}
+
+enum PairingRoute: Hashable {
+    case mac(PendingLockdownRecord?)
+    case settings
+    case lockdownSetup(MacCredentials?, PendingLockdownRecord?)
+}
+
 struct PairingSetupView: View {
+    var onComplete: (() -> Void)?
+
+    @State private var path: [PairingRoute] = []
     @State private var isPickingFile = false
+    @State private var fileImportTask: Task<Void, Never>?
     @State private var hasCrashReports = false
 
+    private var isImportingFile: Bool { fileImportTask != nil }
+
     var body: some View {
-        NavigationStack {
-            Group {
+        NavigationStack(path: $path) {
+            SetupPage(
+                "link", Text("Pair with This Device"),
+                description: Text("SwipDebug needs to pair with this device to connect to its developer services.")
+            ) {
                 if #available(iOS 27, *) {
-                    SettingsPairingView(isPickingFile: $isPickingFile)
-                } else {
-                    FilePairingView(isPickingFile: $isPickingFile)
+                    VStack(spacing: 12) {
+                        PairingOption(
+                            "Import from a Mac",
+                            description: "Doesn’t require a loopback VPN when in use.",
+                            systemImage: "laptopcomputer",
+                            route: .mac(nil))
+                        PairingOption(
+                            "Pair in Settings",
+                            description: "Requires a loopback VPN when in use.",
+                            systemImage: "gear",
+                            route: .settings)
+                    }
+                    .frame(maxWidth: 480)
+                    .padding(.top, 8)
+                    .disabled(isImportingFile)
+                }
+            } actions: {
+                if #unavailable(iOS 27) {
+                    SetupPrimaryButton(title: Text("Import from a Mac")) { path.append(.mac(nil)) }
+                        .disabled(isImportingFile)
+                }
+                SetupSecondaryButton(title: Text("Import from a File…"), isWorking: isImportingFile) { isPickingFile = true }
+                if #unavailable(iOS 27) {
+                    Link(destination: .setupGuide) {
+                        Text("How to Get This File")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(.rect)
+                    }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if hasCrashReports {
+                if let onComplete {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark", action: onComplete)
+                    }
+                } else if hasCrashReports {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
                             CrashReportListView()
@@ -28,23 +92,41 @@ struct PairingSetupView: View {
                     }
                 }
             }
-            .task {
-                hasCrashReports = await Task.detached(priority: .utility) {
-                    (try? listCrashReports().isEmpty) == false
-                }.value
-            }
+            .pairingDestinations(path: $path)
         }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
                 importFile(url)
             }
         }
+        .onChange(of: PairingStore.shared.revision) { onComplete?() }
+        .onDisappear { fileImportTask?.cancel() }
+        .task {
+            guard onComplete == nil else { return }
+            hasCrashReports = await Task.detached(priority: .utility) {
+                (try? listCrashReports().isEmpty) == false
+            }.value
+        }
+        .errorAlert()
     }
 
     private func importFile(_ url: URL) {
-        Task {
+        fileImportTask = Task {
+            defer { fileImportTask = nil }
             do {
-                try PairingStore.shared.save(parsePairingRecord(await url.pickedFileContents())!)
+                let data = try await url.pickedFileContents()
+                try Task.checkCancellation()
+                guard let record = try parsePairingRecord(data) else { return }
+                if record.isLockdown() {
+                    let isReady = try await probeLocalLockdown()
+                    guard !Task.isCancelled else { return }
+                    if !isReady {
+                        path.append(.lockdownSetup(nil, PendingLockdownRecord(record: record)))
+                        return
+                    }
+                }
+                try PairingStore.shared.save(record)
+            } catch is CancellationError {
             } catch {
                 ErrorAlert.shared.report(String(localized: "Couldn’t Import the Pairing File"), error: error)
             }
@@ -52,58 +134,68 @@ struct PairingSetupView: View {
     }
 }
 
-@available(iOS 27, *)
-private struct SettingsPairingView: View {
-    @Binding var isPickingFile: Bool
+private struct PairingOption: View {
+    let title: LocalizedStringKey
+    let description: LocalizedStringKey
+    let systemImage: String
+    let route: PairingRoute
 
-    private let session = PairingSession.shared
-
-    var body: some View {
-        SetupPage(
-            "link", Text("Pair with This Device"),
-            description: Text("SwipDebug needs to pair with this device to connect to its developer services.")
-        ) {
-            PairingGuideView(hostName: session.hostName)
-            VStack(alignment: .leading, spacing: 10) {
-                SetupStepLine(number: 1, text: Text("Go to Settings › Privacy & Security › Developer Mode."))
-                SetupStepLine(number: 2, text: Text("Tap “\("Pair with \(session.hostName)")”."))
-            }
-            if session.isInProgress {
-                InlineProgress("Waiting for Settings")
-            }
-        } actions: {
-            SetupPrimaryButton(title: Text("Pair in Settings"), action: pair)
-            if session.isInProgress {
-                SetupSecondaryButton(title: Text("Cancel")) { session.cancel() }
-            } else {
-                SetupSecondaryButton(title: Text("Import Pairing File…")) { isPickingFile = true }
-            }
-        }
+    init(_ title: LocalizedStringKey, description: LocalizedStringKey, systemImage: String, route: PairingRoute) {
+        self.title = title
+        self.description = description
+        self.systemImage = systemImage
+        self.route = route
     }
 
-    private func pair() {
-        session.start()
-        guard session.isInProgress else { return }
-        Task {
-            if await UIApplication.shared.open(URL(string: "App-Prefs:")!) { return }
-            await UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.title2)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 36)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 10)
         }
+        .foregroundStyle(.primary)
+        .tint(Color(.systemGray2))
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: 26))
     }
 }
 
-private struct FilePairingView: View {
-    @Binding var isPickingFile: Bool
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        SetupPage(
-            "link", Text("Pair with This Device"),
-            description: Text(
-                "SwipDebug needs to pair with this device to connect to its developer services.\n\nOn devices running a version earlier than iOS 27, SwipDebug can’t provide self-service pairing, so you need a computer to get a pairing file.")
-        ) {
-        } actions: {
-            SetupPrimaryButton(title: Text("Import Pairing File…")) { isPickingFile = true }
-            SetupSecondaryButton(title: Text("How to Get This File")) { openURL(.setupGuide) }
+extension View {
+    func pairingDestinations(path: Binding<[PairingRoute]>) -> some View {
+        navigationDestination(for: PairingRoute.self) { route in
+            switch route {
+            case .mac(let pendingRecord):
+                MacPairingView(pendingRecord: pendingRecord) { credentials in
+                    path.wrappedValue.append(.lockdownSetup(credentials, nil))
+                }
+            case .settings:
+                if #available(iOS 27, *) {
+                    SettingsPairingView()
+                }
+            case .lockdownSetup(let credentials, let pendingRecord):
+                LockdownSetupView(credentials: credentials, pendingRecord: pendingRecord) {
+                    path.wrappedValue.append(.mac(pendingRecord))
+                }
+            }
         }
     }
 }

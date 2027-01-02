@@ -6,13 +6,13 @@ struct SetupPage<Content: View, Actions: View>: View {
     private static var contentWidth: CGFloat { UIDevice.isPad ? 760 : 520 }
     private static var actionsWidth: CGFloat { 480 }
 
-    private let icon: String
+    private let icon: String?
     private let title: Text
-    private let description: Text
+    private let description: Text?
     private let content: Content
     private let actions: Actions
 
-    init(_ icon: String, _ title: Text, description: Text, @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions) {
+    init(_ icon: String? = nil, _ title: Text, description: Text? = nil, @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions) {
         self.icon = icon
         self.title = title
         self.description = description
@@ -24,14 +24,20 @@ struct SetupPage<Content: View, Actions: View>: View {
         let scroll = GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 24) {
-                    Image(systemName: icon)
-                        .font(.system(size: 56))
-                        .foregroundStyle(.tint)
-                    title
-                        .font(.largeTitle.bold())
-                    description
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: Self.textWidth)
+                    if let icon {
+                        Image(systemName: icon)
+                            .font(.system(size: 56))
+                            .foregroundStyle(.tint)
+                    }
+                    VStack(spacing: 12) {
+                        title
+                            .font(.largeTitle.bold())
+                        if let description {
+                            description
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: Self.textWidth)
+                        }
+                    }
                     content
                 }
                 .multilineTextAlignment(.center)
@@ -40,6 +46,7 @@ struct SetupPage<Content: View, Actions: View>: View {
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         if Actions.self == EmptyView.self {
             scroll
@@ -72,15 +79,21 @@ struct SetupPrimaryButton: View {
 
 struct SetupSecondaryButton: View {
     let title: Text
+    var isWorking = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             title
+                .opacity(isWorking ? 0 : 1)
+                .overlay {
+                    if isWorking { ProgressView() }
+                }
                 .frame(maxWidth: .infinity)
         }
         .glassButtonStyleCompat()
         .controlSize(.large)
+        .disabled(isWorking)
     }
 }
 

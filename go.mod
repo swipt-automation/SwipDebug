@@ -6,6 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/sagernet/sing v0.9.7-0.20261221041315-4600cb2a55be
 	github.com/swipt-automation/libcoredevice v0.0.0-20261230145744-efdd0b609300
+	golang.org/x/crypto v0.59.0
 	golang.org/x/sys v0.50.0
 	howett.net/plist v1.0.1
 )
@@ -29,7 +30,6 @@ require (
 	github.com/sagernet/sing-tun v0.9.7-0.20261224151349-44768507daec // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect
 	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba // indirect
-	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect

@@ -28,6 +28,8 @@
 		<string>_remotepairing._tcp</string>
 		<string>_remotepairing-pairable-host._tcp</string>
 		<string>_swipdebug._tcp</string>
+		<string>_ssh._tcp</string>
+		<string>_device-info._tcp</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
